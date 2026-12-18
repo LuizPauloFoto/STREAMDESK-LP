@@ -15,7 +15,7 @@ O zip tem a pasta `app/` com `package.json` e `src/`. Não leva scripts nem .bat
 
 O script NSIS está em `instalador/setup.nsi`. Instala sem pedir administrador em `%LOCALAPPDATA%\Programs\StreamDeck LP`, sem .bat nem PowerShell.
 Com o programa montado em `dist/win-unpacked`, rode na raiz do projeto: `makensis -DVER=1.35.0 instalador/setup.nsi`
-(os caminhos do script são relativos à raiz; no Linux use o makensis do cache do electron-builder).
+(o script acha `dist` e `build` a partir da pasta dele; no Linux use o makensis do cache do electron-builder).
 
 O Setup.exe tem mais de 100 MB, que é o limite do GitHub para arquivos no repositório. Por isso ele não fica aqui: vai como anexo de um Release.
 
