@@ -777,10 +777,29 @@ $('#ctx').addEventListener('click', async (e) => {
       if (clipboardKey) { keys[id] = JSON.parse(JSON.stringify(clipboardKey)); renderGrid(); save(); }
       break;
     case 'clear':
-      if (await confirmBox('Limpar esta tecla?')) { delete keys[id]; renderGrid(); save(); }
+      if (await confirmBox('Apagar esta tecla? As teclas seguintes andam uma casa para trás.')) { removeKeyAt(keys, id); renderGrid(); save(); }
       break;
   }
 });
+
+// ---------- Reorganizar teclas ----------
+// Apagar: as teclas seguintes andam uma casa para trás (sem deixar buraco)
+function removeKeyAt(keys, id) {
+  const n = Number(id);
+  delete keys[id];
+  const after = Object.keys(keys).map(Number).filter(i => i > n).sort((a, b) => a - b);
+  after.forEach(i => { if (!keys[String(i - 1)]) { keys[String(i - 1)] = keys[String(i)]; delete keys[String(i)]; } });
+}
+// Arrastar: a tecla entra no lugar escolhido e as outras se afastam para abrir espaço
+function moveKeyTo(keys, from, to) {
+  const a = Number(from), b = Number(to);
+  if (a === b || !keys[from]) return;
+  const moving = keys[from];
+  if (a < b) for (let i = a; i < b; i++) setSlot(keys, i, keys[String(i + 1)]);
+  else for (let i = a; i > b; i--) setSlot(keys, i, keys[String(i - 1)]);
+  keys[String(b)] = moving;
+}
+function setSlot(keys, i, k) { if (k) keys[String(i)] = k; else delete keys[String(i)]; }
 
 // ---------- Arrastar e soltar ----------
 let dragFrom = null;
@@ -805,28 +824,38 @@ grid.addEventListener('dragover', (e) => {
   if (!el) return;
   e.preventDefault();
   e.dataTransfer.dropEffect = dragFrom ? 'move' : 'copy';
-  grid.querySelectorAll('.drop').forEach(x => x !== el && x.classList.remove('drop'));
-  el.classList.add('drop');
+  grid.querySelectorAll('.drop,.drop-before,.drop-after').forEach(x => x !== el && x.classList.remove('drop', 'drop-before', 'drop-after'));
+  if (dragFrom) {
+    // mostra onde a tecla vai entrar: antes ou depois desta
+    if (el.dataset.id === dragFrom) { el.classList.remove('drop-before', 'drop-after'); return; }
+    const after = Number(el.dataset.id) > Number(dragFrom);
+    el.classList.toggle('drop-after', after);
+    el.classList.toggle('drop-before', !after);
+  } else el.classList.add('drop');
 });
 grid.addEventListener('dragleave', (e) => {
   const el = e.target.closest('.key');
-  if (el && !el.contains(e.relatedTarget)) el.classList.remove('drop');
+  if (el && !el.contains(e.relatedTarget)) el.classList.remove('drop', 'drop-before', 'drop-after');
 });
 
 grid.addEventListener('drop', async (e) => {
   const el = e.target.closest('.key');
   if (!el) return;
   e.preventDefault();
-  el.classList.remove('drop');
+  el.classList.remove('drop', 'drop-before', 'drop-after');
   const to = el.dataset.id;
   const keys = scene().keys;
 
-  // Troca de lugar entre teclas
+  // Muda a tecla de lugar: as outras se afastam para abrir espaço
   if (dragFrom) {
     if (dragFrom !== to) {
-      const a = keys[dragFrom], b = keys[to];
-      if (b) keys[dragFrom] = b; else delete keys[dragFrom];
-      if (a) keys[to] = a; else delete keys[to];
+      // soltou num quadrado vazio depois da última tecla: vai para o fim da fila
+      let dest = to;
+      if (!keys[to]) {
+        const last = Object.keys(keys).filter(id => keys[id] && keys[id].type).map(Number).reduce((m, i) => Math.max(m, i), -1);
+        if (Number(to) > last) dest = String(Number(dragFrom) < last ? last : last + 1);
+      }
+      moveKeyTo(keys, dragFrom, dest);
       renderGrid(); save();
     }
     dragFrom = null;
@@ -898,7 +927,7 @@ function moveKeyToScene(i) {
   let slot = null;
   for (let i = 0; !slot; i++) if (!dest[String(i)]) slot = String(i);
   dest[slot] = from[dragFrom];
-  delete from[dragFrom];
+  removeKeyAt(from, dragFrom);
   dragFrom = null;
   renderGrid(); save();
   toast('Tecla movida para ' + cfg.scenes[i].name);
@@ -1463,8 +1492,8 @@ $('#k-save').addEventListener('click', () => {
 });
 
 $('#k-delete').addEventListener('click', async () => {
-  if (await confirmBox('Limpar esta tecla?')) {
-    delete scene().keys[edId];
+  if (await confirmBox('Apagar esta tecla? As teclas seguintes andam uma casa para trás.')) {
+    removeKeyAt(scene().keys, edId);
     closeModal($('#key-modal'));
     renderGrid(); save();
   }

@@ -1,5 +1,5 @@
 {
-  "version": "1.35.1",
+  "version": "1.36.0",
   "file": "StreamDeck-LP-atualizacao.zip",
-  "notes": "Corrigido: ao ligar Ver várias cenas o painel podia sumir para trás das outras janelas."
+  "notes": "Apagar uma tecla fecha o buraco. Arrastar uma tecla para outro lugar afasta as outras para abrir espaço."
 }

@@ -127,6 +127,10 @@ body { display: flex; flex-direction: column; }
 .key.flash-ok { box-shadow: 0 0 0 3px var(--ok); }
 .key.flash-err { box-shadow: 0 0 0 3px var(--danger); }
 .key.drop { box-shadow: 0 0 0 3px var(--accent); filter: brightness(1.25); }
+/* Arrastar para reorganizar: a tecla do lugar se afasta e uma faixa mostra onde a nova entra */
+.key.drop-before, .key.drop-after { animation: none !important; transition: transform .12s; }
+.key.drop-before { transform: translateX(12px) !important; box-shadow: inset 6px 0 0 var(--accent), -8px 0 14px -6px var(--accent); }
+.key.drop-after { transform: translateX(-12px) !important; box-shadow: inset -6px 0 0 var(--accent), 8px 0 14px -6px var(--accent); }
 .key.dragging { opacity: .35; }
 
 body.editing .key:not(.empty) { animation: wiggle .5s ease-in-out infinite alternate; }

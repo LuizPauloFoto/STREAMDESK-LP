@@ -1,6 +1,11 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.36.0', d: '18/12/2026', items: [
+    'Apagar uma tecla não deixa mais buraco: as teclas seguintes andam uma casa para trás.',
+    'No modo edição (✎), arrastar uma tecla para cima de outra coloca ela naquele lugar e as outras se afastam para abrir espaço (antes elas trocavam de lugar). Uma faixa colorida mostra onde ela vai entrar.',
+    'Mover uma tecla para outra cena (arrastando até a aba) também fecha o buraco que ficou.',
+  ] },
   { v: '1.35.1', d: '18/12/2026', items: [
     'Corrigido: ao ligar "Ver várias cenas" (▥) ou salvar uma mudança, o painel podia sumir para trás das outras janelas, como se tivesse fechado.',
     'Se uma parte do programa cair, isso fica anotado no arquivo erros.log, para achar a causa mais rápido.',

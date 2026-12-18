@@ -1,7 +1,7 @@
 Unicode true
 !define APP "StreamDeck LP"
 !ifndef VER
-  !define VER "1.35.1"
+  !define VER "1.36.0"
 !endif
 !define EXE "StreamDeck LP.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\StreamDeckLP"
