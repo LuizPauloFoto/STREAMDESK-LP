@@ -1,6 +1,9 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.38.2', d: '18/12/2026', items: [
+    'O ícone Chinela solado agora é preenchido, na cor que você escolher, em vez de só o contorno. Para trocar numa tecla que já usa o ícone, escolha de novo na Biblioteca.',
+  ] },
   { v: '1.38.1', d: '18/12/2026', items: [
     'Corrigido: depois de salvar uma tecla (ou fechar qualquer janela de edição), o painel ia para trás das outras janelas e parecia que tinha fechado. Agora ele continua na frente.',
     'Na macro, o 📋 Lista do atalho tem o grupo "Teclas": Enter, Esc, Tab, Espaço, Delete, setas e outras. O Enter do teclado numérico também passou a ser aceito.',
