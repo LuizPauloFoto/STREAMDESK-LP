@@ -1048,8 +1048,22 @@ function renderSteps() {
         field.onkeydown = (e) => {
           e.preventDefault(); e.stopPropagation();
           const a = accelFromEvent(e);
-          if (a) { st.target = a; field.value = prettyAccel(a); }
+          if (a) { st.target = a; st.label = ''; field.value = prettyAccel(a); }
         };
+        if (st.label) { field.value = st.label + '  (' + prettyAccel(st.target || '') + ')'; field.title = field.value; }
+        // escolher um atalho pronto da lista dos programas
+        const wrap = document.createElement('div'); wrap.className = 'step-hk';
+        const pick = document.createElement('select'); pick.title = 'Escolher um atalho pronto';
+        const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '📋 Lista…'; pick.appendChild(o0);
+        const progs = (window.SHORTCUTS || []).concat(window.SHORTCUTS_GENERIC ? [{ name: window.SHORTCUTS_GENERIC.name, groups: [{ name: '', items: window.SHORTCUTS_GENERIC.items }] }] : []);
+        progs.forEach(pr => (pr.groups || []).forEach(g => {
+          const og = document.createElement('optgroup'); og.label = pr.name + (g.name ? ' • ' + g.name : '');
+          (g.items || []).forEach(([nm, acc]) => { const o = document.createElement('option'); o.value = acc + '\u0001' + nm; o.textContent = nm + '  (' + prettyAccel(acc) + ')'; og.appendChild(o); });
+          pick.appendChild(og);
+        }));
+        pick.onchange = () => { if (!pick.value) return; const [acc, nm] = pick.value.split('\u0001'); st.target = acc; st.label = nm; renderSteps(); };
+        wrap.append(field, pick);
+        field = wrap;
       } else {
         field.value = st.target || '';
         field.oninput = () => { st.target = field.value; };
@@ -1135,6 +1149,7 @@ function openEditor(id) {
   $('#k-capopen').checked = !!ed.capOpen;
   $('#k-caphide').checked = ed.capHidePanel !== false;
   edSteps = Array.isArray(ed.steps) ? JSON.parse(JSON.stringify(ed.steps)) : [];
+  $('#k-stepdelay').value = ed.stepDelay != null ? ed.stepDelay : 0.3;
   renderSteps();
   edGlobal = ed.globalHotkey || '';
   $('#k-global').value = prettyAccel(edGlobal);
@@ -1207,6 +1222,7 @@ function readEditor() {
   if (ed.type === 'screenshot' && !ed.label) ed.label = ed.capMode === 'area' ? 'Capturar área' : 'Capturar tela';
   if (ed.type === 'notes' && !ed.label) ed.label = 'Notas';
   ed.steps = edSteps;
+  { const d = parseFloat($('#k-stepdelay').value); ed.stepDelay = isNaN(d) ? 0.3 : Math.max(0, Math.min(10, d)); }
   ed.globalHotkey = edGlobal;
   if (ed.type === 'media' && !ed.label) ed.label = MEDIA_NAME[ed.media];
   if (ed.type === 'scene' && !ed.label) ed.label = cfg.scenes[ed.sceneTarget] ? cfg.scenes[ed.sceneTarget].name : '';

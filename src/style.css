@@ -297,6 +297,9 @@ body.editing .key.empty::after { color: color-mix(in srgb, var(--accent) 70%, va
 #steps { display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px; }
 .step { display: grid; grid-template-columns: 20px 74px 1fr auto; gap: 5px; align-items: center; }
 .step .acts { display: flex; gap: 3px; }
+.step .step-hk { display: flex; gap: 4px; min-width: 0; }
+.step .step-hk input { flex: 1; min-width: 0; }
+.step .step-hk select { width: 92px; flex: none; }
 .step .n { color: var(--muted); font-size: 11px; text-align: right; }
 .step .t { font-size: 12px; color: var(--text); }
 .step input, .step select { padding: 4px 6px; font-size: 12px; }

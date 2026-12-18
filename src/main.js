@@ -1379,7 +1379,9 @@ async function runAction(key) {
         if (st.type === 'wait') { await sleep(Math.max(0, Math.min(60000, (parseFloat(st.target) || 1) * 1000))); continue; }
         const r = await runAction(Object.assign({ winState: key.winState }, st));
         if (!r.ok) return { ok: false, error: 'Passo "' + (st.target || st.media || st.type) + '": ' + r.error };
-        await sleep(st.type === 'hotkey' || st.type === 'text' || st.type === 'media' ? 150 : 400);
+        // tempo entre os passos (escolhido na tecla); programas, pastas e sites ganham um pouco mais
+        const gap = key.stepDelay != null ? Math.max(0, Math.min(10000, parseFloat(key.stepDelay) * 1000 || 0)) : 150;
+        await sleep(st.type === 'hotkey' || st.type === 'text' || st.type === 'media' ? gap : Math.max(gap, 400));
       }
       return { ok: true };
     }

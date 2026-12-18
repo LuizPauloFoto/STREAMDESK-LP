@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.38.0', d: '18/12/2026', items: [
+    'Sequência de atalhos mais fácil: na tecla do tipo Macro, cada "+ Atalho" tem o botão 📋 Lista para escolher um atalho pronto do CorelDRAW, Photoshop, Word, Excel, navegador e outros, sem precisar apertar as teclas.',
+    'Novo: "Tempo entre os passos" na macro. Se o programa não acompanhar a sequência, aumente esse tempo.',
+  ] },
   { v: '1.37.2', d: '18/12/2026', items: [
     'Sem espaços vazios entre as teclas: os buracos que já existiam somem ao abrir o programa, e as teclas ficam sempre juntas, em ordem. Vale para todas as cenas e perfis.',
     'O quadrado + continua no fim de cada cena para criar uma tecla nova.',

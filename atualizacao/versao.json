@@ -1,5 +1,5 @@
 {
-  "version": "1.37.2",
+  "version": "1.38.0",
   "file": "StreamDeck-LP-atualizacao.zip",
-  "notes": "Sem espaços vazios entre as teclas: os buracos antigos somem e as teclas ficam sempre juntas."
+  "notes": "Sequência de atalhos mais fácil: escolha atalhos prontos da lista na macro e ajuste o tempo entre os passos."
 }
