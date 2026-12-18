@@ -4,8 +4,12 @@ Painel de atalhos estilo Stream Deck para Windows (Electron).
 
 ## Atualizações
 
-O programa procura versão nova nos [Releases](https://github.com/LuizPauloFoto/STREAMDESK-LP/releases) deste repositório.
-Cada release precisa ter o arquivo `StreamDeck-LP-atualizacao.zip` (pasta `app/` com `package.json` e `src/`) e o número da versão na tag (ex.: `v1.30.0`).
+O programa (1.30.0 em diante) procura versão nova aqui no GitHub, em dois lugares, e usa a mais nova:
+
+1. A pasta `atualizacao/` do branch padrão: `versao.json` (versão, nome do arquivo e novidades) e o zip de atualização.
+2. Os [Releases](https://github.com/LuizPauloFoto/STREAMDESK-LP/releases), com o arquivo `StreamDeck-LP-atualizacao.zip` e a versão na tag (ex.: `v1.30.0`).
+
+O zip tem a pasta `app/` com `package.json` e `src/`. Não leva scripts nem .bat.
 
 ## Para mexer no código
 

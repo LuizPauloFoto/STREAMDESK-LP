@@ -2145,29 +2145,45 @@ async function installUpdateZip(zip) {
   return pkg.version;
 }
 
-// Sem endereço próprio, as atualizações vêm dos Releases do GitHub
+// Sem endereço próprio, as atualizações vêm do GitHub: da pasta "atualizacao" do repositório
+// (versao.json + zip) ou dos Releases. Vale a versão mais nova das duas.
 const GITHUB_REPO = 'LuizPauloFoto/STREAMDESK-LP';
+const GITHUB_RAW = `https://raw.githubusercontent.com/${GITHUB_REPO}/HEAD/atualizacao/`;
 
-async function checkGithubRelease() {
+async function ghFetch(url, accept) {
   const { net } = require('electron');
-  const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
-    cache: 'no-store',
-    headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'StreamDeck-LP/' + app.getVersion() },
-  });
-  if (res.status === 404) return { ok: true, current: app.getVersion(), latest: app.getVersion(), has: false };
-  if (!res.ok) return { ok: false, error: 'Não consegui verificar no GitHub (' + res.status + ')' };
+  return net.fetch(url, { cache: 'no-store', headers: { 'Accept': accept || '*/*', 'User-Agent': 'StreamDeck-LP/' + app.getVersion() } });
+}
+
+async function githubFromRepo() {
+  const res = await ghFetch(GITHUB_RAW + 'versao.json?t=' + Date.now(), 'application/json');
+  if (!res.ok) return null;
+  const m = await res.json();
+  if (!m || !m.version || !m.file) return null;
+  return { latest: String(m.version), notes: String(m.notes || '').trim(), url: GITHUB_RAW + encodeURIComponent(m.file) };
+}
+
+async function githubFromRelease() {
+  const res = await ghFetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, 'application/vnd.github+json');
+  if (!res.ok) return null;
   const r = await res.json();
   const latest = String(r.tag_name || r.name || '').replace(/^[^\d]*/, '');
   const zips = (r.assets || []).filter(a => /\.zip$/i.test(a.name));
   const asset = zips.find(a => /atualiza/i.test(a.name)) || zips[0];
-  if (!latest || !asset) return { ok: false, error: 'A versão no GitHub não tem o arquivo de atualização (.zip)' };
-  const has = cmpVersion(latest, app.getVersion()) > 0;
-  return { ok: true, current: app.getVersion(), latest, has, notes: String(r.body || '').trim(), url: asset.browser_download_url };
+  if (!latest || !asset) return null;
+  return { latest, notes: String(r.body || '').trim(), url: asset.browser_download_url };
+}
+
+async function checkGithub() {
+  const got = await Promise.all([githubFromRepo().catch(() => null), githubFromRelease().catch(() => null)]);
+  const found = got.filter(Boolean).sort((x, y) => cmpVersion(y.latest, x.latest))[0];
+  if (!found) return { ok: false, error: 'Não consegui verificar no GitHub. Confira a internet e tente de novo.' };
+  return { ok: true, current: app.getVersion(), has: cmpVersion(found.latest, app.getVersion()) > 0, ...found };
 }
 
 async function checkUpdate(manual) {
   const url = (config.updateUrl || '').trim();
-  if (!url) return checkGithubRelease();
+  if (!url) return checkGithub();
   const { net } = require('electron');
   const res = await net.fetch(url, { cache: 'no-store' });
   if (!res.ok) return { ok: false, error: 'Não consegui verificar (' + res.status + ')' };
