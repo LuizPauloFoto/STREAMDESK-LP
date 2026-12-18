@@ -1393,6 +1393,11 @@ async function runAction(key) {
     switch (key.type) {
       case 'program': {
         if (!target) return { ok: false, error: 'Nenhum programa definido' };
+        if (isWin && isAdvertised(target)) {
+          // Tecla antiga que guardou o ícone do Installer: abre pelo atalho do Menu Iniciar
+          const a = scanInstalledApps().find(x => x.advTarget && x.advTarget.toLowerCase() === target.toLowerCase());
+          if (a) { const err = await shell.openPath(a.lnk); return err ? { ok: false, error: err } : { ok: true }; }
+        }
         const args = splitArgs(key.args);
         if (args.length === 0 && !/\.exe$/i.test(target)) {
           const err = await shell.openPath(target);
@@ -1458,6 +1463,47 @@ function applyFocusable(needInput, target) {
   });
 }
 
+// ---------- Ícone de arquivos e atalhos ----------
+// O Windows devolve o ícone genérico (folha com seta) para atalhos .lnk.
+// Então o ícone vem do que o atalho aponta: o ícone escolhido no atalho, ou o programa.
+// Atalhos de programas como o CorelDRAW e o Office apontam para C:\Windows\Installer\{...}:
+// lá fica o arquivo de ícone do programa, que também serve.
+function iconCandidates(p) {
+  const out = [];
+  if (isWin && /\.lnk$/i.test(p)) {
+    let lnk = null;
+    try { lnk = shell.readShortcutLink(p); } catch (e) {}
+    const env = (x) => String(x || '').replace(/%([^%]+)%/g, (m, v) => process.env[v] || m);
+    if (lnk) {
+      const ic = env(lnk.icon), tg = env(lnk.target);
+      if (ic && fs.existsSync(ic)) out.push(ic);
+      if (tg && fs.existsSync(tg)) out.push(tg);
+    }
+  }
+  out.push(p);
+  return out;
+}
+
+async function bestFileIcon(p, size) {
+  for (const c of iconCandidates(p)) {
+    try {
+      if (/\.ico$/i.test(c)) {
+        let img = nativeImage.createFromPath(c);
+        if (!img.isEmpty()) {
+          const px = size === 'large' ? 64 : 32;
+          if (img.getSize().width > px) img = img.resize({ width: px, quality: 'best' });
+          return img.toDataURL();
+        }
+      }
+      const img = await app.getFileIcon(c, { size });
+      if (!img.isEmpty()) return img.toDataURL();
+    } catch (e) {}
+  }
+  return null;
+}
+
+function isAdvertised(target) { return /\\windows\\installer\\/i.test(String(target || '')); }
+
 // ---------- Programas instalados (atalhos do Menu Iniciar) ----------
 let appsCache = null;
 function scanInstalledApps() {
@@ -1486,7 +1532,10 @@ function scanInstalledApps() {
       if (skip.test(path.basename(target))) continue;
       const k = name.toLowerCase();
       if (seen.has(k)) continue;
-      seen.set(k, { name, target, args: lnk.args || '', cwd: lnk.cwd || '', lnk: full });
+      // Atalho "anunciado" (CorelDRAW, Office...): o alvo é só o ícone guardado em
+      // C:\Windows\Installer. Para abrir o programa de verdade, a tecla abre o próprio atalho.
+      if (isAdvertised(target)) seen.set(k, { name, target: full, args: '', cwd: '', lnk: full, advTarget: target });
+      else seen.set(k, { name, target, args: lnk.args || '', cwd: lnk.cwd || '', lnk: full });
     }
   };
   roots.forEach(r => walk(r, 0));
@@ -2305,9 +2354,7 @@ function setupIpc() {
   ipcMain.handle('file:icon', async (_e, p) => {
     try {
       if (!p || !fs.existsSync(p)) return null;
-      const img = await app.getFileIcon(p, { size: 'large' });
-      if (img.isEmpty()) return null;
-      return img.toDataURL();
+      return await bestFileIcon(p, 'large');
     } catch (e) { return null; }
   });
 
@@ -2335,6 +2382,11 @@ function setupIpc() {
       if (ext === '.lnk' && isWin) {
         try {
           const lnk = shell.readShortcutLink(p);
+          if (lnk.target && isAdvertised(lnk.target)) {
+            // Atalho anunciado (CorelDRAW, Office...): a tecla abre o próprio atalho
+            info.type = 'program'; info.path = p; info.iconSource = p;
+            return info;
+          }
           if (lnk.target) {
             info.path = lnk.target;
             info.args = lnk.args || '';
@@ -2453,7 +2505,7 @@ function setupIpc() {
   });
   ipcMain.handle('apps:list', (_e, refresh) => { if (refresh) appsCache = null; return scanInstalledApps(); });
   ipcMain.handle('file:iconSmall', async (_e, p) => {
-    try { const img = await app.getFileIcon(p, { size: 'normal' }); return img.isEmpty() ? null : img.toDataURL(); } catch (e) { return null; }
+    try { return await bestFileIcon(p, 'normal'); } catch (e) { return null; }
   });
   ipcMain.handle('icons:get', () => fs.readFileSync(path.join(__dirname, 'vendor', 'icons.json'), 'utf8'));
   ipcMain.handle('icons:subset', (_e, names) => {

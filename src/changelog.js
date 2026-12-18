@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.31.1', d: '18/12/2026', items: [
+    'Corrigido: na lista de programas instalados e nas teclas, os programas mostram o ícone de verdade (CorelDRAW, Photoshop, Office...) em vez da folha branca com seta.',
+    'Corrigido: teclas do CorelDRAW, do Office e de outros programas instalados pelo Windows Installer agora abrem o programa certo.',
+  ] },
   { v: '1.31.0', d: '18/12/2026', items: [
     'Novo: aviso na hora quando sai versão nova. O programa procura a cada 15 minutos (e quando o PC volta da suspensão) e mostra um aviso do Windows perto do relógio. Clique no aviso para atualizar.',
     'Enquanto não atualizar, aparece um botão verde ⬆ Atualizar na barra de cima, e o ícone perto do relógio ganha a opção "Instalar a versão nova".',
