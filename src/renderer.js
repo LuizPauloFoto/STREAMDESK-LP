@@ -88,7 +88,26 @@ function migrateKeys() {
     });
     sc.keys = out;
   });
+  if (compactAll()) changed = true;
   return changed;
+}
+// Sem espaços vazios entre as teclas: junta todas em ordem (0, 1, 2...)
+function compactKeys(sc) {
+  if (!sc) return false;
+  const ks = sc.keys || {};
+  const ids = Object.keys(ks).filter(id => ks[id] && ks[id].type).sort((a, b) => Number(a) - Number(b));
+  const ok = ids.every((id, i) => id === String(i)) && Object.keys(ks).length === ids.length;
+  if (ok) return false;
+  const out = {};
+  ids.forEach((id, i) => { out[String(i)] = ks[id]; });
+  sc.keys = out;
+  return true;
+}
+function compactAll() {
+  let ch = false;
+  (cfg.scenes || []).forEach(sc => { if (compactKeys(sc)) ch = true; });
+  (cfg.profiles || []).forEach(p => (p && p.scenes || []).forEach(sc => { if (compactKeys(sc)) ch = true; }));
+  return ch;
 }
 window.addEventListener('error', (e) => { try { window.deck.logError((e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); } catch (x) {} });
 window.addEventListener('unhandledrejection', (e) => { try { window.deck.logError('promise: ' + (e.reason && e.reason.stack || e.reason)); } catch (x) {} });
@@ -120,6 +139,7 @@ function toast(msg, err) {
 }
 
 function save() {
+  if (compactAll()) setTimeout(() => { if (typeof renderGrid === 'function') { renderGrid(); if (splitOn()) renderSplit(); } }, 0);
   const payload = DETACHED ? Object.assign({}, cfg, detReal) : cfg;
   return window.deck.setConfig(payload).then(r => { cfg = r.config; applyDetached(); return r; });
 }

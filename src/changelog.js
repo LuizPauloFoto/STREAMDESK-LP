@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.37.2', d: '18/12/2026', items: [
+    'Sem espaços vazios entre as teclas: os buracos que já existiam somem ao abrir o programa, e as teclas ficam sempre juntas, em ordem. Vale para todas as cenas e perfis.',
+    'O quadrado + continua no fim de cada cena para criar uma tecla nova.',
+  ] },
   { v: '1.37.1', d: '18/12/2026', items: [
     'O painel abre maximizado (tela cheia) ao iniciar. Para voltar a abrir no tamanho de antes, desmarque em ⚙ → Programa → "Abrir o painel maximizado".',
   ] },
