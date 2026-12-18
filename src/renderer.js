@@ -1126,6 +1126,7 @@ function updateEditorFields() {
   $('#k-emoji').classList.toggle('hidden', mode !== 'emoji');
   $('#k-image').classList.toggle('hidden', mode !== 'image');
   $('#k-lib').classList.toggle('hidden', mode === 'emoji' || mode === 'none');
+  $('#k-sitelogo').classList.toggle('hidden', mode === 'emoji' || mode === 'none');
   $('#row-fill').classList.toggle('hidden', mode !== 'image' && mode !== 'auto');
   readEditor();
   const pv = $('#kp');
@@ -1416,6 +1417,27 @@ $('#k-image').addEventListener('click', async () => {
     $('#k-fill').checked = true; $('#k-hidelabel').checked = true;
     updateEditorFields();
   }
+});
+
+// Logo de site: baixa o ícone do site agora e guarda na tecla (funciona depois sem internet)
+$('#k-sitelogo').addEventListener('click', async (e) => {
+  e.preventDefault();
+  readEditor();
+  let guess = '';
+  if (ed.type === 'site' && ed.target) guess = ed.target;
+  const site = await promptBox('Digite o site da marca para baixar o logo (ex.: mercadolivre.com.br, itau.com.br, canva.com):', guess, 200);
+  if (!site) return;
+  toast('Baixando o logo...');
+  const r = await window.deck.siteLogo(site);
+  if (!r.ok) { toast(r.error, true); return; }
+  ed.icon = r.icon; $('#k-iconmode').value = 'image';
+  $('#k-fill').checked = false;
+  if (!$('#k-label').value.trim()) {
+    const h = site.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[./]/)[0];
+    $('#k-label').value = h.charAt(0).toUpperCase() + h.slice(1);
+  }
+  updateEditorFields();
+  toast('Logo colocado na tecla');
 });
 
 $('#k-test').addEventListener('click', async () => {
@@ -2324,10 +2346,11 @@ function switchProfile(i) {
   renderAll(); renderProfileChip(); save();
   toast('Perfil: ' + next.name);
 }
-function promptBox(text, value) {
+function promptBox(text, value, maxLen) {
   return new Promise(res => {
     $('#prompt-text').textContent = text;
     const inp = $('#prompt-input');
+    inp.maxLength = maxLen || 30;
     inp.value = value || '';
     const m = $('#prompt-modal');
     m.classList.remove('hidden');

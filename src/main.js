@@ -1504,6 +1504,42 @@ async function bestFileIcon(p, size) {
 
 function isAdvertised(target) { return /\\windows\\installer\\/i.test(String(target || '')); }
 
+// ---------- Logo de um site (baixado na hora, só neste computador) ----------
+async function siteLogo(input) {
+  let u = String(input || '').trim();
+  if (!u) throw new Error('Digite o endereço do site');
+  if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+  let host;
+  try { host = new URL(u).hostname; } catch (e) { throw new Error('Endereço inválido'); }
+  if (!host || !host.includes('.')) throw new Error('Endereço inválido');
+  const bare = host.replace(/^www\./, '');
+  const sources = [
+    `https://${host}/apple-touch-icon.png`,
+    `https://www.${bare}/apple-touch-icon.png`,
+    `https://www.google.com/s2/favicons?sz=256&domain_url=${encodeURIComponent('https://' + host)}`,
+    `https://icons.duckduckgo.com/ip3/${bare}.ico`,
+    `https://${host}/favicon.ico`,
+  ];
+  const get = async (url) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await net.fetch(url, { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 StreamDeck-LP/' + app.getVersion() } });
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      const img = nativeImage.createFromBuffer(buf);
+      if (img.isEmpty()) return null;
+      return img;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  };
+  const imgs = (await Promise.all([...new Set(sources)].map(get))).filter(Boolean);
+  if (!imgs.length) throw new Error('Não achei o logo desse site. Confira o endereço ou use uma imagem sua');
+  // Fica com a maior imagem (melhor qualidade)
+  let best = imgs.sort((a, b) => b.getSize().width - a.getSize().width)[0];
+  if (best.getSize().width > 192) best = best.resize({ width: 192, quality: 'best' });
+  return best.toDataURL();
+}
+
 // ---------- Programas instalados (atalhos do Menu Iniciar) ----------
 let appsCache = null;
 function scanInstalledApps() {
@@ -2522,6 +2558,7 @@ function setupIpc() {
   ipcMain.handle('remote:setPass', (_e, pw) => setRemotePass(pw));
   ipcMain.handle('remote:newToken', () => { config.remote.token = crypto.randomBytes(6).toString('hex'); saveConfig(); return remoteInfo(); });
   ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('icon:site', async (_e, site) => { try { return { ok: true, icon: await siteLogo(site) }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('update:fromFile', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Escolha o arquivo de atualização (.zip)', properties: ['openFile'], filters: [{ name: 'Atualização', extensions: ['zip'] }] });
     if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };

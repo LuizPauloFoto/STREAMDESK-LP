@@ -44,6 +44,7 @@ contextBridge.exposeInMainWorld('deck', {
   onAdbState: (cb) => ipcRenderer.on('adb-state', (_e, s) => cb(s)),
   remoteSetPass: (pw) => ipcRenderer.invoke('remote:setPass', pw),
   version: () => ipcRenderer.invoke('app:version'),
+  siteLogo: (site) => ipcRenderer.invoke('icon:site', site),
   updateFromFile: () => ipcRenderer.invoke('update:fromFile'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: (url) => ipcRenderer.invoke('update:install', url),

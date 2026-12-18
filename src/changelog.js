@@ -1,6 +1,9 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.34.0', d: '18/12/2026', items: [
+    'Novo: botão "Logo de site…" no ícone da tecla. Digite o site da marca (ex.: mercadolivre.com.br, itau.com.br, canva.com) e o programa baixa o logo e coloca na tecla. Depois funciona sem internet.',
+  ] },
   { v: '1.33.0', d: '18/12/2026', items: [
     'Biblioteca de ícones por segmento: Escritório, Gráfica e comunicação visual, Fotografia e vídeo, Vendas e loja, Financeiro, Calçados e moda, Indústria e produção, Comida e bebida, Saúde e beleza, Educação, Casa e serviços, Computador e internet, Música e áudio, Esportes e lazer, Redes sociais e Tempo e clima. Escolha o segmento no seletor ao lado da pesquisa.',
     'Os ícones dos segmentos têm nome em português, e a pesquisa aceita palavras em português, com ou sem acento (ex.: caminhão, dinheiro, impressora).',
