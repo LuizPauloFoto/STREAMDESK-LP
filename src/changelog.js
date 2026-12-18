@@ -1,6 +1,9 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.37.1', d: '18/12/2026', items: [
+    'O painel abre maximizado (tela cheia) ao iniciar. Para voltar a abrir no tamanho de antes, desmarque em ⚙ → Programa → "Abrir o painel maximizado".',
+  ] },
   { v: '1.37.0', d: '18/12/2026', items: [
     'Controle de música na cena Windows: ⏮ Anterior, ⏯ Tocar / Pausar e ⏭ Próxima, logo depois das teclas de volume. Funcionam com Spotify, YouTube no navegador, Windows Media Player e outros. Também aparecem no celular.',
     'Para pôr em outra cena: crie uma tecla do tipo Mídia e escolha a ação.',

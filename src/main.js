@@ -258,7 +258,8 @@ function createWindow() {
   applyFocusable(false);
   win.setOpacity(Math.max(0.3, Math.min(1, config.opacity || 1)));
   win.loadFile(path.join(__dirname, 'index.html'));
-  win.once('ready-to-show', () => win.show());
+  // Abre maximizado (⚙ → Programa), a não ser que tenha sido aberto escondido junto com o Windows
+  win.once('ready-to-show', () => { if (config.startMaximized !== false) win.maximize(); win.show(); });
 
   const remember = () => {
     if (!win || win.isMinimized() || win.isMaximized()) return;

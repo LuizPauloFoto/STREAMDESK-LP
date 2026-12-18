@@ -1721,6 +1721,7 @@ function openSettings() {
   $('#s-mode').value = cfg.layoutMode || 'auto';
   $('#s-keysize').value = cfg.keySize;
   $('#s-maxopen').checked = cfg.openMaximized !== false;
+  $('#s-startmax').checked = cfg.startMaximized !== false;
   $('#s-gpu').checked = !!cfg.useGpu;
   pendingTheme = cfg.theme || 'escuro';
   pendingCustom = Object.assign({}, themeColors());
@@ -2020,6 +2021,7 @@ $('#s-save').addEventListener('click', async () => {
   cfg.layoutMode = $('#s-mode').value;
   cfg.keySize = parseInt($('#s-keysize').value, 10);
   cfg.openMaximized = $('#s-maxopen').checked;
+  cfg.startMaximized = $('#s-startmax').checked;
   if (!!cfg.useGpu !== $('#s-gpu').checked) setTimeout(() => toast('Placa de vídeo: vale quando o programa abrir de novo'), 400);
   cfg.useGpu = $('#s-gpu').checked;
   cfg.theme = pendingTheme;
