@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.31.0', d: '18/12/2026', items: [
+    'Novo: aviso na hora quando sai versão nova. O programa procura a cada 15 minutos (e quando o PC volta da suspensão) e mostra um aviso do Windows perto do relógio. Clique no aviso para atualizar.',
+    'Enquanto não atualizar, aparece um botão verde ⬆ Atualizar na barra de cima, e o ícone perto do relógio ganha a opção "Instalar a versão nova".',
+  ] },
   { v: '1.30.1', d: '18/12/2026', items: [
     'Configurações organizadas por categoria: Teclas, Cenas, Organizar janelas, Aparência e tema, Programa, Celular, Backup e Atualização. Clique na categoria à esquerda para ver só as opções dela.',
     'A janela de configurações abre na última categoria que você usou.',

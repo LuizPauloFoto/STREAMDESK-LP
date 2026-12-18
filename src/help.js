@@ -409,7 +409,7 @@ www.whatsapp.com</pre>
   { id: 'atualizar', icon: '⬆', title: 'Atualizar o programa', html: `
     <p><b>Jeito fácil (pela internet):</b></p>
     <ol>
-      <li>Quando sair versão nova, o programa avisa sozinho ao abrir e pergunta se pode baixar. Clique em <b>Sim</b>.</li>
+      <li>Quando sair versão nova, o programa avisa sozinho em poucos minutos: aparece um aviso do Windows perto do relógio e um botão verde <b>⬆ Atualizar</b> na barra de cima. Clique no aviso ou no botão e depois em <b>Sim</b>.</li>
       <li>Ou abra ⚙ → <b>Atualização</b> → <b>Procurar atualização agora</b>.</li>
       <li>Ele baixa, instala e pergunta se pode reiniciar.</li>
     </ol>

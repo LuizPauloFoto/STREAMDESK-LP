@@ -1554,14 +1554,41 @@ $('#s-upd-check').addEventListener('click', async (e) => {
   offerUpdate(r);
 });
 
+let offeringUpdate = false;
+let pendingUpd = null;
+let autoOffered = '';
+function showUpdateButton(r) {
+  pendingUpd = r;
+  const b = $('#btn-update');
+  b.classList.remove('hidden');
+  b.title = `Versão ${r.latest} disponível (você tem a ${r.current}): clique para atualizar`;
+}
+$('#btn-update').addEventListener('click', () => { if (pendingUpd) offerUpdate(pendingUpd); });
+
 async function offerUpdate(r) {
+  if (offeringUpdate) return;
+  offeringUpdate = true;
+  try { await offerUpdateNow(r); } finally { offeringUpdate = false; }
+}
+
+async function offerUpdateNow(r) {
+  showUpdateButton(r);
   if (!(await confirmBox(`Nova versão ${r.latest} disponível (você tem a ${r.current}).${r.notes ? '\n\n' + r.notes : ''}\n\nBaixar e instalar agora?`))) return;
   toast('Baixando atualização...');
   const res = await window.deck.updateInstall(r.url);
   if (!res.ok) { toast(res.error, true); return; }
+  $('#btn-update').classList.add('hidden'); pendingUpd = null;
   if (await confirmBox(`Versão ${res.version} instalada. Reiniciar o programa agora?`)) window.deck.restart();
 }
-window.deck.onUpdateAvailable(offerUpdate);
+// Aviso automático: o botão verde fica na barra; a pergunta aparece uma vez por versão
+window.deck.onUpdateAvailable((r) => {
+  showUpdateButton(r);
+  if (DETACHED || autoOffered === r.latest) return;
+  autoOffered = r.latest;
+  if (document.visibilityState === 'visible') offerUpdate(r);
+});
+window.deck.onUpdateOffer((r) => { if (!DETACHED) offerUpdate(r); });
+if (window.deck.updatePending) window.deck.updatePending().then(r => { if (r && r.has && !DETACHED) showUpdateButton(r); });
 window.deck.onGoScene((i) => { if (!DETACHED) goScene(i); });
 window.deck.onToast((m) => toast(m, true));
 window.deck.onKeyPressed((d) => {

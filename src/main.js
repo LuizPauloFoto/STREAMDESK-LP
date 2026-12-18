@@ -391,13 +391,18 @@ function createTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'tray.png'));
   tray = new Tray(img);
   tray.setToolTip('StreamDeck LP');
-  const menu = Menu.buildFromTemplate([
-    { label: 'Mostrar / Esconder', click: toggleWindow },
-    { type: 'separator' },
-    { label: 'Sair', click: () => { quitting = true; app.quit(); } }
-  ]);
-  tray.setContextMenu(menu);
+  refreshTrayMenu();
   tray.on('click', toggleWindow);
+  tray.on('balloon-click', offerPendingUpdate);
+}
+
+function refreshTrayMenu() {
+  if (!tray) return;
+  const items = [{ label: 'Mostrar / Esconder', click: toggleWindow }];
+  if (pendingUpdate) items.push({ label: '⬆ Instalar a versão nova (' + pendingUpdate.latest + ')', click: offerPendingUpdate });
+  items.push({ type: 'separator' }, { label: 'Sair', click: () => { quitting = true; app.quit(); } });
+  tray.setContextMenu(Menu.buildFromTemplate(items));
+  tray.setToolTip(pendingUpdate ? 'StreamDeck LP: versão ' + pendingUpdate.latest + ' disponível' : 'StreamDeck LP');
 }
 
 // Atalhos globais: mostrar/esconder + teclas com "atalho global"
@@ -2202,6 +2207,48 @@ async function downloadAndInstall(url) {
   return installUpdateZip(zip);
 }
 
+// Aviso de versão nova: notificação do Windows, botão na barra e item no ícone perto do relógio
+let pendingUpdate = null;
+let notifiedVersion = '';
+let updateNotif = null;
+
+let installedVersion = '';
+// Já instalou (falta reiniciar): para de avisar até abrir de novo
+function updateInstalled(v) { installedVersion = v; pendingUpdate = null; refreshTrayMenu(); }
+
+async function autoCheckUpdate() {
+  if (config.updateAuto === false || installedVersion) return;
+  let r;
+  try { r = await checkUpdate(false); } catch (e) { return; }
+  if (!r || !r.ok || !r.has) return;
+  pendingUpdate = r;
+  if (win) win.webContents.send('update-available', r);
+  refreshTrayMenu();
+  if (notifiedVersion === r.latest) return;
+  notifiedVersion = r.latest;
+  const title = 'StreamDeck LP ' + r.latest + ' disponível';
+  const body = (r.notes ? r.notes.slice(0, 180) + '\n' : '') + 'Clique aqui para atualizar.';
+  try {
+    // No Windows o aviso sai pelo ícone perto do relógio: funciona também na versão em pasta
+    if (isWin && tray) {
+      tray.displayBalloon({ title, content: body, icon: nativeImage.createFromPath(path.join(__dirname, 'icon.png')) });
+      return;
+    }
+    const { Notification } = require('electron');
+    if (!Notification.isSupported()) return;
+    updateNotif = new Notification({ title, body, icon: path.join(__dirname, 'icon.png') });
+    updateNotif.on('click', offerPendingUpdate);
+    updateNotif.show();
+  } catch (e) {}
+}
+
+function offerPendingUpdate() {
+  if (!win || !pendingUpdate) return;
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+  win.webContents.send('update-offer', pendingUpdate);
+}
+
 function restartApp() {
   quitting = true;
   writeConfigNow();
@@ -2426,12 +2473,19 @@ function setupIpc() {
   ipcMain.handle('update:fromFile', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Escolha o arquivo de atualização (.zip)', properties: ['openFile'], filters: [{ name: 'Atualização', extensions: ['zip'] }] });
     if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
-    try { const v = await installUpdateZip(r.filePaths[0]); return { ok: true, version: v }; }
+    try { const v = await installUpdateZip(r.filePaths[0]); updateInstalled(v); return { ok: true, version: v }; }
     catch (e) { return { ok: false, error: e.message }; }
   });
-  ipcMain.handle('update:check', async () => { try { return await checkUpdate(true); } catch (e) { return { ok: false, error: e.message }; } });
+  ipcMain.handle('update:check', async () => {
+    try {
+      const r = await checkUpdate(true);
+      if (r.ok && r.has) { pendingUpdate = r; refreshTrayMenu(); }
+      return r;
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('update:pending', () => pendingUpdate);
   ipcMain.handle('update:install', async (_e, url) => {
-    try { const v = await downloadAndInstall(url); return { ok: true, version: v }; }
+    try { const v = await downloadAndInstall(url); updateInstalled(v); return { ok: true, version: v }; }
     catch (e) { return { ok: false, error: e.message }; }
   });
   ipcMain.on('app:restart', restartApp);
@@ -2521,19 +2575,10 @@ if (!app.requestSingleInstanceLock()) {
     startMonitor();
     applyRemote();
     if (config.tileOn) setTimeout(() => setTiling(true, true), 3000);
-    if (config.updateAuto !== false) {
-      // Ao abrir e depois a cada 6 horas; avisa só uma vez por versão nova
-      let offered = '';
-      const autoCheck = async () => {
-        if (config.updateAuto === false) return;
-        try {
-          const r = await checkUpdate(false);
-          if (r.ok && r.has && r.latest !== offered && win) { offered = r.latest; win.webContents.send('update-available', r); }
-        } catch (e) {}
-      };
-      setTimeout(autoCheck, 8000);
-      setInterval(autoCheck, 6 * 60 * 60 * 1000);
-    }
+    // Procura atualização ao abrir, a cada 15 minutos e quando o PC volta da suspensão
+    setTimeout(autoCheckUpdate, 8000);
+    setInterval(autoCheckUpdate, 15 * 60 * 1000);
+    try { require('electron').powerMonitor.on('resume', () => setTimeout(autoCheckUpdate, 20000)); } catch (e) {}
   });
 
   app.on('before-quit', () => { quitting = true; writeConfigNow(); });
