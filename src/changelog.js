@@ -1,6 +1,11 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.33.0', d: '18/12/2026', items: [
+    'Biblioteca de ícones por segmento: Escritório, Gráfica e comunicação visual, Fotografia e vídeo, Vendas e loja, Financeiro, Calçados e moda, Indústria e produção, Comida e bebida, Saúde e beleza, Educação, Casa e serviços, Computador e internet, Música e áudio, Esportes e lazer, Redes sociais e Tempo e clima. Escolha o segmento no seletor ao lado da pesquisa.',
+    'Os ícones dos segmentos têm nome em português, e a pesquisa aceita palavras em português, com ou sem acento (ex.: caminhão, dinheiro, impressora).',
+    '78 marcas novas, como Threads, Messenger, Snapchat, Reddit, Kick, Google Agenda, Google Tradutor, Gemini, AutoCAD, SketchUp, LibreOffice, AnyDesk, TeamViewer, Visa, Mastercard, PagSeguro, Shopify, AliExpress, Deezer e Apple Music.',
+  ] },
   { v: '1.32.0', d: '18/12/2026', items: [
     'Novos ícones na biblioteca: Chinela, Chinela alça e Chinela solado. Na tecla, clique em Ícone → Biblioteca e procure "chinela".',
   ] },

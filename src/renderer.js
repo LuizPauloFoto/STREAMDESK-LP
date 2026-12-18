@@ -1312,9 +1312,27 @@ async function ensureIcons(full) {
   iconLib = JSON.parse(await window.deck.iconsJson());
   iconLibFull = true;
   libItems = [];
-  Object.entries(iconLib.lucide).forEach(([n, [svg, tags]]) => libItems.push({ kind: 'icons', id: n, name: n.replace(/-/g, ' '), tags, svg }));
-  Object.entries(iconLib.brands).forEach(([slug, [title, hex, d]]) => libItems.push({ kind: 'brands', id: slug, name: title, tags: slug, hex, d }));
+  // Nomes em português (dos segmentos): aparecem no ícone e entram na pesquisa
+  const pt = new Map();
+  (iconLib.segments || []).forEach(([, items]) => items.forEach(([id, nm]) => { if (!pt.has(id)) pt.set(id, []); if (!pt.get(id).includes(nm)) pt.get(id).push(nm); }));
+  Object.entries(iconLib.lucide).forEach(([n, [svg, tags]]) => {
+    const names = pt.get(n) || [];
+    libItems.push({ kind: 'icons', id: n, name: names[0] || n.replace(/-/g, ' '), tags: tags + ' ' + n.replace(/-/g, ' ') + ' ' + names.join(' '), svg });
+  });
+  Object.entries(iconLib.brands).forEach(([slug, [title, hex, d]]) => libItems.push({ kind: 'brands', id: slug, name: title, tags: slug + ' ' + (pt.get('b:' + slug) || []).join(' '), hex, d }));
+  libById = new Map(libItems.map(it => [(it.kind === 'brands' ? 'b:' : '') + it.id, it]));
+  // Segmentos no seletor
+  const sel = $('#lib-tab');
+  sel.querySelectorAll('optgroup').forEach(g => g.remove());
+  if ((iconLib.segments || []).length) {
+    const g = document.createElement('optgroup');
+    g.label = 'Segmentos';
+    iconLib.segments.forEach(([name], i) => { const o = document.createElement('option'); o.value = 'seg:' + i; o.textContent = name; g.appendChild(o); });
+    sel.appendChild(g);
+  }
 }
+let libById = new Map();
+const noAccent = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 function lucideSvg(inner, color) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
@@ -1328,9 +1346,18 @@ function renderLib() {
   const q = $('#lib-search').value.trim().toLowerCase();
   const tab = $('#lib-tab').value;
   const color = $('#lib-color').value;
-  const terms = q ? q.split(/\s+/).map(w => PT_WORDS[w] || w) : [];
-  let list = libItems.filter(it => (tab === 'all' || it.kind === tab) &&
-    terms.every(w => it.name.toLowerCase().includes(w) || it.id.includes(w) || String(it.tags).toLowerCase().includes(w)));
+  const words = q ? q.split(/\s+/) : [];
+  // Cada palavra vale em português (com ou sem acento) ou em inglês
+  const match = (it) => words.every(w => {
+    const hay = noAccent(it.name + ' ' + it.id + ' ' + it.tags);
+    return hay.includes(noAccent(w)) || (PT_WORDS[w] && hay.includes(PT_WORDS[w]));
+  });
+  let list;
+  if (tab.startsWith('seg:')) {
+    const seg = (iconLib.segments || [])[+tab.slice(4)];
+    list = seg ? seg[1].map(([id, nm]) => { const it = libById.get(id); return it && Object.assign({}, it, { name: nm }); }).filter(Boolean) : [];
+    list = list.filter(it => !q || match(it));
+  } else list = libItems.filter(it => (tab === 'all' || it.kind === tab) && (!q || match(it)));
   if (!q && tab === 'all') list = list.filter(it => it.kind === 'brands').concat(list.filter(it => it.kind === 'icons'));
   const total = list.length;
   list = list.slice(0, 400);
@@ -1340,7 +1367,11 @@ function renderLib() {
     const b = document.createElement('button');
     b.className = 'lib-item';
     b.title = it.name;
-    if (it.kind === 'brands') { b.style.background = '#' + it.hex; b.innerHTML = brandSvg(it.d, '#ffffff'); }
+    if (it.kind === 'brands') {
+      const h = parseInt(it.hex, 16), lum = (0.299 * (h >> 16) + 0.587 * ((h >> 8) & 255) + 0.114 * (h & 255)) / 255;
+      b.style.background = '#' + it.hex; b.innerHTML = brandSvg(it.d, lum > 0.7 ? '#111111' : '#ffffff');
+      if (lum > 0.7) b.style.color = '#111';
+    }
     else b.innerHTML = lucideSvg(it.svg, color);
     const sm = document.createElement('small'); sm.textContent = it.name; b.appendChild(sm);
     b.onclick = () => pickLibIcon(it);
