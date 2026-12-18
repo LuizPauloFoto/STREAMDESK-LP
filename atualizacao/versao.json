@@ -1,5 +1,5 @@
 {
-  "version": "1.38.2",
+  "version": "1.38.3",
   "file": "StreamDeck-LP-atualizacao.zip",
-  "notes": "Ícone Chinela solado preenchido."
+  "notes": "Corrigido: o painel sumia ao adicionar ou salvar uma tecla."
 }

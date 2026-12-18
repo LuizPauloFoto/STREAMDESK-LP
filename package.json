@@ -1,7 +1,7 @@
 {
   "name": "streamdeck-lp",
   "productName": "StreamDeck LP",
-  "version": "1.38.2",
+  "version": "1.38.3",
   "description": "Painel de atalhos estilo Stream Deck: programas, pastas, arquivos, sites e comandos.",
   "main": "src/main.js",
   "author": "LUIZ PAULO",

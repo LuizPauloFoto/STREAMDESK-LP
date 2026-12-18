@@ -1,6 +1,9 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.38.3', d: '18/12/2026', items: [
+    'Corrigido: ao adicionar ou salvar uma tecla, o painel sumia como se tivesse fechado. Agora ele só volta ao modo "não roubar o foco" quando você clica em outro programa.',
+  ] },
   { v: '1.38.2', d: '18/12/2026', items: [
     'O ícone Chinela solado agora é preenchido, na cor que você escolher, em vez de só o contorno. Para trocar numa tecla que já usa o ícone, escolha de novo na Biblioteca.',
   ] },
