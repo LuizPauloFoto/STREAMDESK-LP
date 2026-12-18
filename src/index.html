@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>StreamDeck LP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="rz rz-n" data-edge="n"></div><div class="rz rz-s" data-edge="s"></div><div class="rz rz-e" data-edge="e"></div><div class="rz rz-w" data-edge="w"></div>
+  <div class="rz rz-nw" data-edge="nw"></div><div class="rz rz-ne" data-edge="ne"></div><div class="rz rz-sw" data-edge="sw"></div><div class="rz rz-se" data-edge="se"></div>
+  <header id="titlebar">
+    <img class="logo" src="icon.png" alt="">
+    <button id="btn-profile" class="profile-chip no-drag" title="Perfil: trocar, criar, renomear"></button>
+    <button id="btn-version" class="ver no-drag" title="Ver as novidades de cada versão"></button>
+    <nav id="scenes" class="no-drag"></nav>
+    <button id="remote-live" class="remote-live no-drag hidden" title="O celular está vendo e controlando a tela. Clique para desligar.">📱 Tela no celular</button>
+    <div class="drag-space"></div>
+    <div class="tb-buttons no-drag">
+      <button id="btn-shortcuts" class="tb" title="Atalhos do programa aberto (pesquisar ferramentas e funções)">⌨</button>
+      <button id="btn-split" class="tb" title="Ver várias cenas juntas, lado a lado (cada uma com sua barra de rolagem)">▥</button>
+      <button id="btn-edit" class="tb" title="Modo edição (arrastar, editar teclas)">✎</button>
+      <button id="btn-pin" class="tb" title="Sempre no topo">📌</button>
+      <button id="btn-settings" class="tb" title="Configurações">⚙</button>
+      <button id="btn-help" class="tb help-btn" title="Tutorial: como usar cada função (F1)">📖<span class="txt"> Tutorial</span></button>
+      <span class="size-group">
+        <button id="btn-smaller" class="tb sz" title="Diminuir as teclas (cabem mais) • Ctrl + roda do mouse">−</button>
+        <button id="btn-bigger" class="tb sz" title="Aumentar as teclas • Ctrl + roda do mouse">+</button>
+      </span>
+      <span class="sep"></span>
+      <button id="btn-min" class="tb" title="Minimizar">🗕</button>
+      <button id="btn-max" class="tb" title="Maximizar">▢</button>
+      <button id="btn-close" class="tb close" title="Fechar">✕</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div id="split" class="hidden"></div>
+    <div id="grid"></div>
+    <div id="hidden-note" class="hidden"></div>
+    <div id="pager" class="pager hidden">
+      <button id="pg-prev" title="Página anterior (←)">◀</button>
+      <span id="pg-info"></span>
+      <button id="pg-next" title="Próxima página (→)">▶</button>
+    </div>
+    <section id="notes-view" class="hidden">
+      <div class="notes-head">
+        <span id="notes-title" class="notes-title"></span>
+        <span class="grow"></span>
+        <button id="notes-smaller" class="btn small" title="Diminuir letra">A−</button>
+        <button id="notes-bigger" class="btn small" title="Aumentar letra">A+</button>
+        <button id="notes-copy" class="btn small" title="Copiar tudo">⧉ Copiar</button>
+        <button id="notes-close" class="btn small" title="Fechar (Esc)">✕</button>
+      </div>
+      <textarea id="notes-text" spellcheck="true" placeholder="Escreva aqui... (salva sozinho)"></textarea>
+      <div id="notes-status" class="notes-status"></div>
+    </section>
+    <section id="sc-view" class="hidden">
+      <div id="sc-apps" class="sc-apps"></div>
+      <div class="sc-top">
+        <input id="sc-search" type="text" placeholder="🔍 Pesquisar ferramenta ou função (ex.: agrupar, curvas, exportar)">
+        <button id="sc-add" class="btn small" title="Adicionar um atalho seu para este programa">+ Meu atalho</button>
+        <button id="sc-close" class="btn small" title="Voltar para as teclas (Esc)">✕</button>
+      </div>
+      <div id="sc-form" class="sc-form hidden">
+        <input id="sc-f-name" type="text" placeholder="Nome (ex.: Soldar)">
+        <input id="sc-f-key" type="text" readonly placeholder="Clique e aperte o atalho">
+        <button id="sc-f-save" class="btn small primary">Salvar</button>
+        <button id="sc-f-cancel" class="btn small">Cancelar</button>
+      </div>
+      <div id="sc-title" class="sc-title"></div>
+      <div id="sc-list" class="sc-list"></div>
+    </section>
+  </main>
+  <nav id="scenes-bottom" class="scenes-bottom no-drag hidden" title="Cenas dos programas"></nav>
+
+  <div id="toast"></div>
+
+  <!-- Menu de contexto da tecla -->
+  <div id="ctx" class="ctx hidden">
+    <button data-act="edit">✎ Editar</button>
+    <button data-act="run">▶ Executar</button>
+    <hr>
+    <button data-act="copy">⧉ Copiar</button>
+    <button data-act="paste">📋 Colar</button>
+    <hr>
+    <button data-act="clear" class="danger">🗑 Limpar tecla</button>
+  </div>
+
+  <!-- Editor de tecla -->
+  <div id="key-modal" class="modal hidden">
+    <div class="dialog">
+      <div class="dlg-head">
+        <h2>Configurar tecla</h2>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="dlg-body key-editor">
+        <div class="preview-col">
+          <div id="kp" class="key preview"></div>
+          <small>Pré-visualização</small>
+        </div>
+        <div class="fields">
+          <label><span class="lbl-row">Tipo <a href="#" id="k-help" class="help-link">❓ Como usar este tipo</a></span>
+            <select id="k-type">
+              <option value="program">Programa (.exe)</option>
+              <option value="folder">Pasta</option>
+              <option value="file">Arquivo</option>
+              <option value="site">Site / Link</option>
+              <option value="command">Comando (cmd)</option>
+              <option value="multi">Abrir vários (um por linha)</option>
+              <option value="hotkey">Atalho de teclado no programa (ex.: Ctrl+S)</option>
+              <option value="text">Digitar texto no programa</option>
+              <option value="winaction">Ação do Windows (área de trabalho, configurações...)</option>
+              <option value="media">Mídia e volume</option>
+              <option value="macro">Macro (várias ações em sequência)</option>
+              <option value="screenshot">Captura de tela</option>
+              <option value="notes">Bloco de notas</option>
+              <option value="searchsc">Pesquisar atalhos do programa</option>
+              <option value="scene">Ir para cena</option>
+            </select>
+          </label>
+          <label>Nome na tecla
+            <input id="k-label" type="text" maxlength="40" placeholder="Ex.: CorelDRAW">
+          </label>
+
+          <label id="row-target"><span id="k-target-label">Caminho</span>
+            <div class="inline">
+              <input id="k-target" type="text" placeholder="">
+              <textarea id="k-target-multi" rows="4" placeholder="C:\Pasta\arquivo.cdr&#10;https://site.com.br&#10;D:\Clientes"></textarea>
+              <button id="k-browse" class="btn">Procurar…</button>
+            </div>
+          </label>
+          <div id="row-apps" class="apps-box">
+            <div class="inline">
+              <input id="apps-filter" type="text" placeholder="🔍 Pesquisar programa instalado...">
+              <button id="apps-refresh" class="btn small" title="Atualizar a lista">⟳</button>
+            </div>
+            <div id="apps-list" class="apps-list"></div>
+          </div>
+          <label id="row-args">Argumentos (opcional)
+            <input id="k-args" type="text" placeholder='Ex.: "C:\arquivo.cdr"'>
+          </label>
+          <label id="row-console" class="check"><input id="k-console" type="checkbox"> Mostrar janela do console</label>
+          <label id="row-win">Abrir a janela
+            <select id="k-win">
+              <option value="">Padrão (como está nas configurações)</option>
+              <option value="max">Maximizada</option>
+              <option value="normal">Tamanho normal</option>
+            </select>
+          </label>
+          <label id="row-winaction">Ação do Windows
+            <select id="k-winaction">
+              <option value="desktop">🖥 Mostrar área de trabalho</option>
+              <option value="explorer">📁 Explorador de arquivos</option>
+              <option value="downloads">⬇ Pasta Downloads</option>
+              <option value="documents">📄 Pasta Documentos</option>
+              <option value="pictures">🖼 Pasta Imagens</option>
+              <option value="recycle">🗑 Lixeira</option>
+              <option value="settings">⚙ Configurações do Windows</option>
+              <option value="taskmgr">📊 Gerenciador de tarefas</option>
+              <option value="taskview">🗔 Visão de tarefas</option>
+              <option value="run">▶ Executar</option>
+              <option value="snip">✂ Recorte de tela</option>
+              <option value="clipboard">📋 Histórico da área de transferência</option>
+              <option value="emoji">😀 Painel de emojis</option>
+              <option value="calc">🧮 Calculadora</option>
+              <option value="notepad">🗒 Bloco de notas</option>
+              <option value="lock">🔒 Bloquear o PC</option>
+              <option value="tile">▦ Organizar janelas (automático liga/desliga)</option>
+              <option value="tileonce">◫ Organizar janelas agora (depois livre)</option>
+              <option value="newfolder">🗂 Nova pasta (na janela em uso)</option>
+              <option value="copy">⎘ Copiar (Ctrl+C)</option>
+              <option value="paste">📥 Colar (Ctrl+V)</option>
+              <option value="cut">✀ Recortar (Ctrl+X)</option>
+              <option value="undo">↶ Desfazer (Ctrl+Z)</option>
+              <option value="redo">↷ Refazer (Ctrl+Y)</option>
+              <option value="selectall">▣ Selecionar tudo (Ctrl+A)</option>
+              <option value="del">⌫ Excluir (Delete)</option>
+              <option value="rename">✎ Renomear (F2)</option>
+            </select>
+          </label>
+          <label id="row-media">Ação de mídia
+            <select id="k-media">
+              <option value="playpause">⏯ Tocar / Pausar</option>
+              <option value="next">⏭ Próxima faixa</option>
+              <option value="prev">⏮ Faixa anterior</option>
+              <option value="stop">⏹ Parar</option>
+              <option value="volup">🔊 Aumentar volume</option>
+              <option value="voldown">🔉 Abaixar volume</option>
+              <option value="mute">🔇 Mudo (liga/desliga)</option>
+            </select>
+          </label>
+          <div id="row-steps" class="steps-box">
+            <div class="steps-head">Passos da macro (executados em ordem)</div>
+            <div id="steps"></div>
+            <div class="inline wrap">
+              <button class="btn small" data-add="program">+ Programa</button>
+              <button class="btn small" data-add="folder">+ Pasta</button>
+              <button class="btn small" data-add="file">+ Arquivo</button>
+              <button class="btn small" data-add="site">+ Site</button>
+              <button class="btn small" data-add="hotkey">+ Atalho</button>
+              <button class="btn small" data-add="text">+ Texto</button>
+              <button class="btn small" data-add="media">+ Mídia</button>
+              <button class="btn small" data-add="command">+ Comando</button>
+              <button class="btn small" data-add="wait">+ Esperar</button>
+            </div>
+          </div>
+          <div id="row-cap">
+            <label>Capturar
+              <select id="k-capmode">
+                <option value="full">A tela inteira (onde está o mouse)</option>
+                <option value="area">Uma área (arrastar para selecionar)</option>
+              </select>
+            </label>
+            <label class="check"><input id="k-capclip" type="checkbox"> Copiar a imagem (para colar com Ctrl+V)</label>
+            <label class="check"><input id="k-capsave" type="checkbox"> Salvar o arquivo na pasta acima</label>
+            <label class="check"><input id="k-capopen" type="checkbox"> Abrir a imagem depois de capturar</label>
+            <label class="check"><input id="k-caphide" type="checkbox"> Esconder o painel durante a captura</label>
+          </div>
+          <label id="row-scene">Cena de destino
+            <select id="k-scene"></select>
+          </label>
+
+          <div class="two">
+            <label>Cor de fundo
+              <div class="inline colors">
+                <input id="k-color" type="color" value="#23262e">
+                <div id="swatches" class="swatches"></div>
+              </div>
+            </label>
+            <label>Cor do texto
+              <input id="k-textcolor" type="color" value="#ffffff">
+            </label>
+          </div>
+
+          <label>Ícone
+            <div class="inline">
+              <select id="k-iconmode">
+                <option value="auto">Automático (do programa / site)</option>
+                <option value="image">Imagem escolhida</option>
+                <option value="emoji">Emoji / texto</option>
+                <option value="none">Sem ícone</option>
+              </select>
+              <input id="k-emoji" type="text" maxlength="4" placeholder="🎨" class="emoji-in">
+              <button id="k-image" class="btn">Imagem…</button>
+              <button id="k-lib" class="btn">Biblioteca…</button>
+            </div>
+          </label>
+          <label>Atalho global (funciona com qualquer programa aberto)
+            <div class="inline">
+              <input id="k-global" type="text" readonly placeholder="Clique e aperte as teclas (ex.: Ctrl + Alt + 1)">
+              <button id="k-global-clear" class="btn">Limpar</button>
+            </div>
+          </label>
+          <label class="check"><input id="k-hidelabel" type="checkbox"> Sem nome (mostrar só a imagem)</label>
+          <label id="row-fill" class="check"><input id="k-fill" type="checkbox"> Imagem ajustada ao botão (preenche a tecla toda)</label>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button id="k-delete" class="btn danger">Limpar tecla</button>
+        <span class="grow"></span>
+        <button id="k-test" class="btn">Testar</button>
+        <button class="btn" data-close>Cancelar</button>
+        <button id="k-save" class="btn primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configurações -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="dialog wide">
+      <div class="dlg-head">
+        <h2>Configurações</h2>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="dlg-body settings">
+        <section>
+          <h3>Teclas e cenas <a href="#" class="help-link" data-help="grade">❓ Ajuda</a></h3>
+          <label class="check"><input id="s-fit" type="checkbox"> Ajustar as teclas à tela: ficam do maior tamanho que couber, de acordo com a quantidade (no modo edição aparecem os espaços vazios)</label>
+          <label>Grade
+            <select id="s-mode">
+              <option value="auto">Automática: enche a janela com o máximo de teclas que cabem</option>
+              <option value="fixed">Fixa: eu escolho linhas e colunas</option>
+            </select>
+          </label>
+          <label id="s-size-row">Tamanho das teclas <input id="s-keysize" type="range" min="40" max="300" step="10"> <span id="s-keysize-v"></span></label>
+          <div class="three">
+            <label class="fixed-only">Linhas <input id="s-rows" type="number" min="1" max="12"></label>
+            <label class="fixed-only">Colunas <input id="s-cols" type="number" min="1" max="16"></label>
+            <label>Cenas <input id="s-scenes" type="number" min="1" max="50"></label>
+          </div>
+          <p class="hint" id="s-total"></p>
+          <p class="hint">As teclas ficam em ordem. Se a grade diminuir, as que ficarem de fora não são apagadas: voltam quando a janela crescer.</p>
+          <h4>Cenas: nome e programa vinculado</h4>
+          <div id="s-scene-names" class="scene-names"></div>
+          <label class="check"><input id="s-auto" type="checkbox"> Trocar de cena sozinho conforme o programa em uso</label>
+          <label class="check"><input id="s-onlyopen" type="checkbox"> Mostrar só as cenas dos programas que estão abertos (as outras ficam guardadas e voltam quando o programa abrir)</label>
+          <label class="check"><input id="s-progbottom" type="checkbox"> Mostrar as abas das cenas de programas numa barra embaixo</label>
+          <label class="check"><input id="s-autoprog" type="checkbox"> Criar sozinho uma cena para cada programa aberto (já com os atalhos dele)</label>
+          <h4>Organizar janelas</h4>
+          <label class="check"><input id="s-tile" type="checkbox"> Organizar as janelas dos programas lado a lado, automático (arraste uma janela para trocar de lugar)</label>
+          <p class="hint">Desligado = ajuste manual: você move e redimensiona as janelas como quiser. A tecla "Organizar agora" arruma uma vez e deixa livre.</p>
+          <h4>Cenas em janelas separadas</h4>
+          <label class="check"><input id="s-multiwin" type="checkbox"> Permitir mostrar cenas em janelas separadas (cada uma com tamanho, posição e 📌 próprios)</label>
+          <p class="hint">Marque as cenas que devem ficar abertas numa janela própria. Também dá para usar o ⧉ na aba da cena.</p>
+          <div id="s-winlist" class="win-list"></div>
+          <label>Programas sem cena automática (separe por vírgula; use o nome do .exe)
+            <textarea id="s-ignored" rows="2" placeholder="WindowsTerminal, cmd, Taskmgr"></textarea>
+          </label>
+          <p class="hint">Esses programas nunca ganham cena sozinhos, e a cena automática deles é apagada ao salvar.</p>
+          <label class="check"><input id="s-scauto" type="checkbox"> Mostrar sozinho os atalhos do programa em uso (quando ele não tem cena própria)</label>
+          <label>Quando o programa não tem cena
+            <select id="s-fallback"></select>
+          </label>
+          <p class="hint" id="s-lastapp"></p>
+          <p class="hint">Dica: abra o programa (ex.: CorelDRAW), clique nele, volte aqui e use "+ ativo" na cena que quer vincular.</p>
+        </section>
+
+        <section>
+          <h3>Janela <a href="#" class="help-link" data-help="inicio">❓ Ajuda</a></h3>
+          <label class="check"><input id="s-top" type="checkbox"> Sempre no topo</label>
+          <label class="check"><input id="s-tray" type="checkbox"> Botão ✕ esconde na bandeja (continua rodando)</label>
+          <label class="check"><input id="s-login" type="checkbox"> Iniciar junto com o Windows</label>
+          <label class="check"><input id="s-nofocus" type="checkbox"> Não roubar o foco ao clicar nas teclas (necessário para os atalhos de teclado)</label>
+          <label class="check"><input id="s-maxopen" type="checkbox"> Abrir programas, pastas e sites maximizados</label>
+          <label class="check"><input id="s-gpu" type="checkbox"> Usar a placa de vídeo (mais memória; só ligue se a tela ficar lenta; vale ao reabrir)</label>
+          <label>Transparência <input id="s-opacity" type="range" min="30" max="100" step="5"> <span id="s-opacity-v"></span></label>
+          <label>Atalho para mostrar/esconder
+            <div class="inline">
+              <input id="s-hotkey" type="text" readonly placeholder="Clique e aperte as teclas">
+              <button id="s-hotkey-clear" class="btn">Limpar</button>
+            </div>
+          </label>
+        </section>
+
+        <section>
+          <h3>Tema <a href="#" class="help-link" data-help="temas">❓ Ajuda</a></h3>
+          <div id="s-themes" class="themes"></div>
+          <div id="s-custom" class="custom-colors"></div>
+          <p class="hint">Mexer em qualquer cor cria o tema "Personalizado".</p>
+        </section>
+
+        <section>
+          <h3>Aparência <a href="#" class="help-link" data-help="aparencia">❓ Ajuda</a></h3>
+          <label class="check"><input id="s-labels" type="checkbox"> Mostrar nome nas teclas</label>
+          <label>Tamanho do texto <input id="s-labelsize" type="range" min="8" max="24"> <span id="s-labelsize-v"></span></label>
+          <label>Espaço entre teclas <input id="s-gap" type="range" min="0" max="30"> <span id="s-gap-v"></span></label>
+        </section>
+
+        <section>
+          <h3>Celular <a href="#" class="help-link" data-help="celular">❓ Ajuda</a></h3>
+          <label class="check"><input id="s-remote" type="checkbox"> Usar o celular como painel (Wi-Fi ou cabo USB)</label>
+          <div id="s-remote-box" class="remote-box">
+            <div class="qr-wrap"><div id="s-qr"></div></div>
+            <div class="remote-info">
+              <p>Aponte a câmera do celular para o QR code, ou digite no navegador do celular. Clique num endereço para trocar o QR code:</p>
+              <div id="s-remote-urls" class="urls"></div>
+              <div class="inline wrap">
+                <label class="inline" style="margin:0">Porta <input id="s-port" type="number" min="1024" max="65535" style="width:90px"></label>
+                <button id="s-newtoken" class="btn small">Gerar novo código</button>
+              </div>
+              <div class="pass-box">
+                <label>Senha para o celular <span id="s-pass-state" class="hint"></span>
+                  <div class="inline">
+                    <input id="s-pass" type="password" autocomplete="new-password" placeholder="Nova senha (mínimo 4 caracteres)" style="flex:1">
+                    <button id="s-pass-save" class="btn small">Salvar senha</button>
+                    <button id="s-pass-del" class="btn small">Tirar senha</button>
+                  </div>
+                </label>
+                <p class="hint">Com senha, o celular só abre o painel e a tela depois de digitar a senha. Trocar ou tirar a senha desconecta todos os celulares.</p>
+              </div>
+              <label class="check"><input id="s-rscreen" type="checkbox"> Permitir ver e controlar a tela do PC pelo celular (acesso remoto)</label>
+              <p class="hint">Só funciona com o código do QR code, na mesma rede Wi-Fi ou pelo cabo USB. Enquanto o celular estiver vendo a tela, aparece 📱 em vermelho aqui em cima.</p>
+              <p class="hint">Na primeira vez, o Windows pergunta se libera o acesso na rede: clique em "Permitir". Dica: no celular, use "Adicionar à tela inicial" para virar um app.</p>
+              <div class="usb-box app-box">
+                <b>📲 App Android</b>
+                <p class="hint">No app, toque em "Digitar o endereço do PC" e use:</p>
+                <div class="app-codes"><span>Endereço</span><code id="s-app-addr"></code><span>Código</span><code id="s-app-code"></code></div>
+                <p class="hint">Pelo cabo USB não precisa digitar nada: o app acha o PC e conecta sozinho. Para instalar o app, abra o painel no navegador do celular e toque em "Baixar o app StreamDeck LP para Android".</p>
+              </div>
+              <div class="usb-box">
+                <b>🔌 Pelo cabo USB</b> <a href="#" class="help-link" data-help="celular">como fazer</a>
+                <p class="hint"><b>Jeito 1, ancoragem USB:</b> ligue o cabo e, no celular, ative "Ancoragem USB" (Android) ou "Acesso Pessoal" (iPhone). O endereço marcado 🔌 Cabo USB aparece aqui em cima. Atenção: o Windows pode passar a usar a internet do celular.</p>
+                <label class="check"><input id="s-adb" type="checkbox"> <span><b>Jeito 2, ADB (só Android):</b> conectar pelo cabo sem usar a internet do celular</span></label>
+                <div id="s-adb-box" class="hidden">
+                  <p id="s-adb-state" class="hint"></p>
+                  <div class="inline wrap">
+                    <button id="s-adb-dl" class="btn small hidden">Baixar o ADB (Google, ~7 MB)</button>
+                    <button id="s-adb-check" class="btn small">Verificar de novo</button>
+                  </div>
+                  <code id="s-adb-url" class="hidden" style="cursor:pointer" title="Mostrar este QR code"></code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>Atualização <a href="#" class="help-link" data-help="atualizar">❓ Ajuda</a></h3>
+          <p class="hint" id="s-version" style="cursor:pointer" title="Clique para ver as novidades"></p>
+          <div class="inline wrap">
+            <button id="s-upd-file" class="btn">Instalar atualização de um arquivo .zip…</button>
+            <button id="s-upd-check" class="btn">Procurar atualização agora</button>
+          </div>
+          <p class="hint" style="margin-top:8px">As atualizações vêm do GitHub (github.com/LuizPauloFoto/STREAMDESK-LP). Basta clicar em Procurar e depois em Sim.</p>
+          <label style="margin-top:10px">Endereço próprio de atualização (deixe vazio para usar o GitHub)
+            <input id="s-upd-url" type="text" placeholder="Vazio = GitHub">
+          </label>
+          <label class="check"><input id="s-upd-auto" type="checkbox"> Procurar sozinho ao abrir o programa (e a cada 6 horas)</label>
+        </section>
+
+        <section>
+          <h3>Backup <a href="#" class="help-link" data-help="backup">❓ Ajuda</a></h3>
+          <div class="inline wrap">
+            <button id="s-export" class="btn">Exportar configuração…</button>
+            <button id="s-import" class="btn">Importar configuração…</button>
+            <button id="s-folder" class="btn">Abrir pasta da configuração</button>
+          </div>
+          <label style="margin-top:10px">Cópias automáticas (o programa guarda sozinho ao abrir e a cada hora)
+            <div class="inline wrap">
+              <select id="s-bk" style="flex:1;min-width:220px"></select>
+              <button id="s-bk-restore" class="btn small">Restaurar esta cópia</button>
+              <button id="s-bk-folder" class="btn small">Abrir pasta das cópias</button>
+            </div>
+          </label>
+          <label style="margin-top:10px">Backup automático numa pasta sua (pen drive, OneDrive, Google Drive, rede...)
+            <div class="inline wrap">
+              <input id="s-bkdir" type="text" readonly placeholder="Nenhuma pasta escolhida" style="flex:1;min-width:220px">
+              <button id="s-bkdir-pick" class="btn small">Escolher pasta…</button>
+              <button id="s-bkdir-now" class="btn small">Fazer backup agora</button>
+              <button id="s-bkdir-open" class="btn small">Abrir</button>
+              <button id="s-bkdir-clear" class="btn small">Parar</button>
+            </div>
+          </label>
+          <p class="hint" id="s-bkdir-info">A cada mudança, o programa salva a configuração nessa pasta (StreamDeck-LP-config.json) e guarda uma cópia por dia, das últimas 30.</p>
+          <p class="hint" id="s-info"></p>
+        </section>
+      </div>
+      <div class="dlg-foot">
+        <button id="s-quit" class="btn danger">Sair do programa</button>
+        <span class="grow"></span>
+        <button class="btn" data-close>Cancelar</button>
+        <button id="s-save" class="btn primary">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Biblioteca de ícones -->
+  <div id="lib-modal" class="modal hidden">
+    <div class="dialog wide">
+      <div class="dlg-head">
+        <h2>Biblioteca de ícones</h2>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="dlg-body">
+        <div class="inline">
+          <input id="lib-search" type="text" placeholder="🔍 Pesquisar (pasta, música, arquivo, foto, whatsapp...)">
+          <select id="lib-tab" style="width:auto">
+            <option value="all">Tudo</option>
+            <option value="icons">Ícones</option>
+            <option value="brands">Marcas</option>
+          </select>
+          <input id="lib-color" type="color" value="#ffffff" title="Cor do ícone">
+        </div>
+        <div id="lib-grid" class="lib-grid"></div>
+        <p class="hint" id="lib-count"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ajuda -->
+  <div id="help-modal" class="modal hidden">
+    <div class="dialog help-dialog">
+      <div class="dlg-head">
+        <h2>Ajuda e tutoriais</h2>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="help-body">
+        <nav id="help-nav"></nav>
+        <article id="help-content"></article>
+      </div>
+      <div class="dlg-foot">
+        <button id="help-prev" class="btn">← Anterior</button>
+        <span class="grow"></span>
+        <button id="help-next" class="btn primary">Próximo →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Novidades -->
+  <div id="changes-modal" class="modal hidden">
+    <div class="dialog">
+      <div class="dlg-head">
+        <h2>Novidades de cada versão</h2>
+        <button class="x" data-close>✕</button>
+      </div>
+      <div class="dlg-body" id="changes-body"></div>
+      <div class="dlg-foot"><span class="grow"></span><button class="btn primary" data-close>Fechar</button></div>
+    </div>
+  </div>
+
+  <!-- Menu de perfis -->
+  <div id="profile-menu" class="ctx hidden"></div>
+
+  <!-- Pergunta com campo de texto -->
+  <div id="prompt-modal" class="modal hidden">
+    <div class="dialog small">
+      <div class="dlg-body">
+        <p id="prompt-text" style="margin-top:0"></p>
+        <input id="prompt-input" type="text" maxlength="30">
+      </div>
+      <div class="dlg-foot">
+        <span class="grow"></span>
+        <button id="prompt-no" class="btn">Cancelar</button>
+        <button id="prompt-yes" class="btn primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmação -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="dialog small">
+      <div class="dlg-body"><p id="confirm-text"></p></div>
+      <div class="dlg-foot">
+        <span class="grow"></span>
+        <button id="confirm-no" class="btn">Cancelar</button>
+        <button id="confirm-yes" class="btn primary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="early.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="help.js"></script>
+  <script src="changelog.js"></script>
+  <script src="shortcuts.js"></script>
+  <script src="keyicons.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>StreamDeck LP</title>
+<style>
+  :root { --bg:#14161b; --bar:#0e1014; --key:#23262e; --line:#2e323c; --text:#e8eaf0; --accent:#4c9dff; --keytext:#fff; --cols: 4; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; gap: 6px; align-items: center; padding: 8px 8px calc(8px) 10px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--bar); border-bottom: 1px solid var(--line); }
+  header img { width: 22px; height: 22px; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .grow { flex: 1; }
+  nav { display: flex; gap: 4px; overflow-x: auto; flex: 1 1 100%; order: 10; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { border: 0; background: transparent; color: var(--text); opacity: .65; padding: 7px 12px; border-radius: 8px; white-space: nowrap; font: inherit; }
+  nav button.active { background: var(--accent); color: #fff; opacity: 1; }
+  .sz { border: 0; background: transparent; color: var(--text); font-size: 20px; width: 34px; height: 34px; border-radius: 8px; }
+  main { flex: 1; overflow-y: auto; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  #grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 10px; }
+  .key { aspect-ratio: 1; border-radius: 16%; background: var(--key); color: var(--keytext); border: 1px solid rgba(255,255,255,.06);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; position: relative;
+    transition: transform .08s, box-shadow .15s; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .key:active { transform: scale(.93); }
+  .key .ic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding: 14% 14% 4%; }
+  .key.nolabel .ic { padding: 16%; }
+  .key .ic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .key .ic span { font-size: 9vw; line-height: 1; }
+  .key .lb { width: 100%; padding: 0 6% 10%; text-align: center; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .key.textonly .ic { display: none; }
+  .key.textonly .lb { white-space: normal; padding: 8%; font-size: 13px; }
+  .key.fill .ic { position: absolute; inset: 0; padding: 0; }
+  .key.fill .ic img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+  .key.fill .lb { position: absolute; bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.65)); padding-top: 6%; }
+  .key.ok { box-shadow: 0 0 0 3px #34c759; }
+  .key.err { box-shadow: 0 0 0 3px #ff5d57; }
+  .msg { padding: 40px 20px; text-align: center; opacity: .8; line-height: 1.5; }
+  #btn-screen { display: none; }
+  body.can-screen #btn-screen { display: inline-block; }
+  #scr { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 10; }
+  #scr.open { display: flex; }
+  .sbar { display: flex; gap: 4px; align-items: center; padding: 6px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .sbar::-webkit-scrollbar { display: none; }
+  .sbar button, .keys button { border: 0; background: var(--key); color: var(--text); font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+  .sbar button.on { background: var(--accent); color: #fff; }
+  .sbar .ttl { font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 40px; padding: 0 4px; }
+  #view { flex: 1; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #shot { max-width: 100%; max-height: 100%; display: block; transform-origin: 0 0; will-change: transform; }
+  #cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; z-index: 2; }
+  #cursor::before { content: ''; position: absolute; left: -1px; top: -1px; width: 20px; height: 28px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 28'%3E%3Cpath d='M1 1 L1 22 L6.5 16.8 L10.2 25.5 L13.6 24 L9.9 15.5 L17.5 15.5 Z' fill='white' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  #tap { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid #4c9dff; pointer-events: none; display: none; z-index: 2; }
+  #tap.drag { border-color: #ff9500; background: #ff950033; }
+  .keys { display: none; gap: 4px; flex-wrap: wrap; padding: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); }
+  .keys.open { display: flex; }
+  .keys input { flex: 1 1 100%; font: inherit; font-size: 16px; padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .smsg { position: absolute; color: #fff; opacity: .8; text-align: center; padding: 20px; }
+  nav .sep { width: 1px; background: var(--line); margin: 6px 2px; flex: 0 0 1px; }
+  nav button.auto { font-style: italic; }
+  .sz.on { color: var(--accent); }
+  .key.gen .ic { padding: 22% 22% 6%; }
+  .ov { position: fixed; inset: 0; z-index: 15; background: var(--bg); display: none; flex-direction: column; }
+  .ov.open { display: flex; }
+  .ovh { display: flex; gap: 6px; align-items: center; padding: 8px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--bar); border-bottom: 1px solid var(--line); }
+  .ovh .t { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ovh button { border: 0; background: var(--key); color: var(--text); font: inherit; padding: 8px 12px; border-radius: 8px; }
+  #nt-text { flex: 1; margin: 8px; padding: 10px; font: 16px/1.45 system-ui, sans-serif; border-radius: 10px; border: 1px solid var(--line); background: var(--key); color: var(--text); resize: none; }
+  .nt-st { padding: 0 12px 10px; font-size: 12px; opacity: .7; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  #sc-q { margin: 8px; padding: 11px; font: inherit; font-size: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--key); color: var(--text); }
+  #sc-list { flex: 1; overflow-y: auto; padding: 0 8px 20px; }
+  .scg { font-size: 12px; opacity: .7; margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .sci { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; text-align: left; background: var(--key); color: var(--text); font: inherit; padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; }
+  .sci img { width: 22px; height: 22px; flex: 0 0 22px; }
+  .sci .n { flex: 1; }
+  .sci kbd { font: 12px system-ui; opacity: .75; background: rgba(255,255,255,.08); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+  .sci:active { background: var(--accent); color: #fff; }
+  #pf-list button { display: block; width: calc(100% - 16px); margin: 8px; padding: 14px; border: 0; border-radius: 10px; background: var(--key); color: var(--text); font: inherit; font-size: 16px; text-align: left; }
+  #pf-list button.on { background: var(--accent); color: #fff; }
+  #login { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; }
+  #login.open { display: flex; }
+  #login img { width: 56px; height: 56px; }
+  #login input { width: 100%; max-width: 320px; font: inherit; font-size: 18px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--key); color: var(--text); text-align: center; }
+  #login button { width: 100%; max-width: 320px; border: 0; border-radius: 10px; padding: 12px; font: inherit; font-size: 16px; font-weight: 600; background: var(--accent); color: #fff; }
+  #login .err { color: #ff5d57; min-height: 1.2em; }
+  #toast { position: fixed; z-index: 40; left: 50%; bottom: 20px; transform: translateX(-50%); background: #000d; color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; max-width: 90%; text-align: center; }
+  #toast.show { opacity: 1; }
+#appbar { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 50; display: flex; gap: 8px; align-items: center; background: #1f6feb; color: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px #0008; }
+#appbar a { color: #fff; font-weight: 600; flex: 1; text-decoration: none; }
+#appbar button { background: none; border: 0; color: #fff; font-size: 18px; }
+  #fb-list { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .fi { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+  .fi .ic { font-size: 22px; width: 28px; text-align: center; }
+  .fi .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fi .sub { color: var(--mut, #8a93a3); font-size: 12px; }
+  .fi button { border: 0; background: var(--key); color: var(--text); padding: 7px 10px; border-radius: 8px; font: inherit; }
+  .fb-msg { padding: 20px; text-align: center; color: var(--mut, #8a93a3); }
+  #im-box { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; background: #000; }
+  #im-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .clp-body { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .clp-body label { font-size: 13px; color: var(--mut, #8a93a3); margin-top: 6px; }
+  .clp-body textarea { min-height: 110px; background: var(--key); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
+  button.big { border: 0; background: #1f6feb; color: #fff; padding: 12px; border-radius: 10px; font: inherit; font-weight: 600; }
+  .calc-body { flex: 1; display: flex; flex-direction: column; padding: 12px; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }
+  #calc-exp { min-height: 22px; text-align: right; color: var(--mut, #8a93a3); font-size: 16px; word-break: break-all; }
+  #calc-out { text-align: right; font-size: 40px; font-weight: 600; word-break: break-all; }
+  .calc-keys { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .calc-keys button { border: 0; border-radius: 12px; background: var(--key); color: var(--text); font-size: 24px; min-height: 56px; }
+  .calc-keys .op { background: #2b3445; }
+  .calc-keys .eq { background: #1f6feb; color: #fff; }
+  .calc-keys .wide { grid-column: span 4; min-height: 44px; font-size: 20px; }
+  #split { display: none; }
+  #msg:empty { display: none; }
+  body.split-on main { overflow: hidden; padding: 6px; display: flex; }
+  body.split-on #split { display: flex; gap: 6px; flex: 1; min-width: 0; min-height: 0; overflow-x: auto; }
+  body.split-on #grid, body.split-on #msg { display: none; }
+  .spc { flex: 1 0 0; min-width: 42vw; display: flex; flex-direction: column; background: var(--bar); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .spc .sph { padding: 6px 8px; font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
+  .spc .sph span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .spc .sph button { border: 0; background: transparent; color: var(--text); font-size: 15px; padding: 0 4px; }
+  .spc { container-type: inline-size; }
+  .spc .spb { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px; }
+  .spc .spg { display: grid; grid-template-columns: repeat(var(--scols), 1fr); gap: 6px; }
+  .spc .key .ic span { font-size: calc(100cqw / var(--scols) * .32); }
+  .spc .key .lb { font-size: 11px; }
+  nav button.incol { box-shadow: inset 0 -3px 0 var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="">
+  <button class="sz" id="btn-profile" aria-label="Perfil" style="display:none">👤</button>
+  <span class="grow"></span>
+  <nav id="scenes"></nav>
+  <button class="sz" id="btn-where" style="display:none" aria-label="Onde abrem sites, pastas e capturas" title="Onde abrem sites, pastas e capturas">📱</button>
+  <button class="sz" id="btn-fit" aria-label="Ajustar as teclas à tela" title="Ajustar as teclas à tela">⤢</button>
+  <button class="sz" id="btn-split" aria-label="Ver várias cenas juntas" title="Ver várias cenas juntas">▥</button>
+  <button class="sz" id="btn-follow" aria-label="Acompanhar a cena do PC" title="Acompanhar a cena do PC">🔗</button>
+  <button class="sz" id="btn-sc" aria-label="Atalhos do programa em uso">⌨</button>
+  <button class="sz" id="btn-screen" aria-label="Ver a tela do computador">🖥</button>
+  <button class="sz" id="less" aria-label="Teclas menores">−</button>
+  <button class="sz" id="more" aria-label="Teclas maiores">+</button>
+</header>
+<main><div id="split"></div><div id="grid"></div><div id="msg" class="msg">Conectando ao computador...</div></main>
+<section id="scr">
+  <div class="sbar">
+    <button id="s-back">✕</button>
+    <span id="s-disps" style="display:contents"></span>
+    <button id="s-mode-window">🗔 Programa</button>
+    <span class="ttl" id="s-title"></span>
+    <button id="s-drag" title="Ligado: arrastar com o dedo segura o botão do mouse">🖱</button>
+    <button id="s-up" title="Rolar para cima">▲</button>
+    <button id="s-down" title="Rolar para baixo">▼</button>
+    <button id="s-zoom" title="Voltar o zoom">1×</button>
+    <button id="s-kb">⌨</button>
+  </div>
+  <div id="view"><img id="shot" alt=""><div id="cursor"></div><div id="tap"></div><div class="smsg" id="s-msg">Carregando a tela...</div></div>
+  <div class="keys" id="keys">
+    <input id="s-text" type="text" placeholder="Digite aqui e toque em Enviar" autocomplete="off" autocorrect="off" autocapitalize="off">
+    <button data-send="1">Enviar</button>
+    <button data-k="Enter">Enter</button><button data-k="Backspace">⌫</button><button data-k="Delete">Del</button><button data-k="Escape">Esc</button><button data-k="Tab">Tab</button>
+    <button data-k="Left">←</button><button data-k="Up">↑</button><button data-k="Down">↓</button><button data-k="Right">→</button>
+    <button data-k="Control+Z">Ctrl+Z</button><button data-k="Control+C">Ctrl+C</button><button data-k="Control+V">Ctrl+V</button><button data-k="Control+S">Ctrl+S</button><button data-k="Control+A">Ctrl+A</button>
+  </div>
+</section>
+<section id="fb" class="ov">
+  <div class="ovh"><button id="fb-close">✕</button><button id="fb-up">⬆</button><span class="t" id="fb-title">📁 Arquivos do PC</span><button id="fb-home">🏠</button></div>
+  <div id="fb-list"></div>
+</section>
+<section id="im" class="ov">
+  <div class="ovh"><button id="im-close">✕</button><span class="t">📷 Captura da tela do PC</span><button id="im-save">⬇ Salvar</button></div>
+  <div id="im-box"><img id="im-img" alt=""></div>
+</section>
+<section id="clp" class="ov">
+  <div class="ovh"><button id="clp-close">✕</button><span class="t">📋 Área de transferência</span><button id="clp-reload">⟳</button></div>
+  <div class="clp-body">
+    <label>Copiado no PC</label>
+    <textarea id="clp-pc" readonly placeholder="Nada copiado no PC (ou é uma imagem)"></textarea>
+    <button id="clp-copy" class="big">📋 Copiar no celular</button>
+    <label>Mandar do celular para o PC</label>
+    <textarea id="clp-ph" placeholder="Escreva ou cole aqui"></textarea>
+    <button id="clp-send" class="big">💻 Copiar no PC</button>
+  </div>
+</section>
+<section id="calc" class="ov">
+  <div class="ovh"><button id="calc-close">✕</button><span class="t">🧮 Calculadora</span></div>
+  <div class="calc-body">
+    <div id="calc-exp"></div>
+    <div id="calc-out">0</div>
+    <div class="calc-keys">
+      <button data-c="C" class="op">C</button><button data-c="(" class="op">(</button><button data-c=")" class="op">)</button><button data-c="/" class="op">÷</button>
+      <button data-c="7">7</button><button data-c="8">8</button><button data-c="9">9</button><button data-c="*" class="op">×</button>
+      <button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="-" class="op">−</button>
+      <button data-c="1">1</button><button data-c="2">2</button><button data-c="3">3</button><button data-c="+" class="op">+</button>
+      <button data-c="%" class="op">%</button><button data-c="0">0</button><button data-c=",">,</button><button data-c="=" class="eq">=</button>
+      <button data-c="B" class="op wide">⌫</button>
+    </div>
+  </div>
+</section>
+<section id="nt" class="ov">
+  <div class="ovh"><button id="nt-close">✕</button><span class="t" id="nt-title">📝 Notas</span></div>
+  <textarea id="nt-text" placeholder="Escreva aqui... (salva sozinho)"></textarea>
+  <div class="nt-st" id="nt-st"></div>
+</section>
+<section id="scv" class="ov">
+  <div class="ovh"><button id="sc-close">✕</button><span class="t" id="sc-title">⌨ Atalhos</span><button id="sc-reload">⟳</button></div>
+  <input id="sc-q" type="search" placeholder="🔍 Pesquisar ferramenta ou função..." autocomplete="off">
+  <div id="sc-list"></div>
+</section>
+<section id="pf" class="ov">
+  <div class="ovh"><button id="pf-close">✕</button><span class="t">👤 Perfil</span></div>
+  <div id="pf-list"></div>
+</section>
+<section id="login">
+  <img src="icon.png" alt="">
+  <div>🔒 Digite a senha do computador</div>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Senha">
+  <button id="pw-go">Entrar</button>
+  <div class="err" id="pw-err"></div>
+</section>
+<div id="toast"></div>
+<script>
+'use strict';
+const token = new URLSearchParams(location.search).get('k') || localStorage.getItem('sdlp-k') || '';
+if (token) localStorage.setItem('sdlp-k', token);
+let state = null, rev = 0, scene = parseInt(localStorage.getItem('sdlp-scene') || '-1', 10);
+let cols = parseInt(localStorage.getItem('sdlp-cols') || '0', 10) || (innerWidth > innerHeight ? 6 : 4);
+const $ = (s) => document.querySelector(s);
+let sess = localStorage.getItem('sdlp-sess') || '';
+const H = (extra) => Object.assign({ 'X-Sess': sess }, extra || {});
+function needLogin(r) {
+  if (r.status !== 401) return false;
+  sOpenSafe();
+  $('#login').classList.add('open');
+  return true;
+}
+function sOpenSafe() { try { closeScreen(); } catch (e) {} }
+async function doLogin() {
+  const pw = $('#pw').value;
+  if (!pw) return;
+  $('#pw-err').textContent = '';
+  try {
+    const r = await fetch('/api/login?k=' + encodeURIComponent(token), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+    const j = await r.json();
+    if (r.status === 200 && j.session) { sess = j.session; localStorage.setItem('sdlp-sess', sess); $('#pw').value = ''; $('#login').classList.remove('open'); rev = -1; load(); }
+    else $('#pw-err').textContent = j.error || 'Não foi possível entrar';
+  } catch (e) { $('#pw-err').textContent = 'Sem conexão com o computador'; }
+}
+const THEMES = {
+  escuro: ['#14161b','#0e1014','#23262e','#ffffff','#2e323c','#e8eaf0','#4c9dff'],
+  preto: ['#000000','#000000','#161616','#ffffff','#262626','#f2f2f2','#ff3b30'],
+  claro: ['#eef0f4','#ffffff','#ffffff','#1d1f24','#cfd4dd','#1d1f24','#2f7df6'],
+  oceano: ['#0b1d2e','#07141f','#153650','#ffffff','#21486a','#dceeff','#00c2ff'],
+  floresta: ['#0f1a14','#09120d','#1d3326','#ffffff','#2a4a37','#e1f3e7','#34c759'],
+  roxo: ['#150f22','#0d0916','#2a1d44','#ffffff','#3d2b61','#efe6ff','#b04dff'],
+  laranja: ['#1a1a1a','#111111','#2b2b2b','#ffffff','#3a3a3a','#f0f0f0','#ff8a00'],
+  rosa: ['#fff0f5','#ffffff','#ffd6e5','#4a1030','#f2b8cf','#4a1030','#e91e63']
+};
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2200); }
+
+function applyTheme() {
+  const names = ['bg','bar','key','keytext','line','text','accent'];
+  let t = THEMES[state.theme] || THEMES.escuro;
+  if (state.theme === 'custom' && state.customTheme) t = names.map((n, i) => state.customTheme[n] || THEMES.escuro[i]);
+  names.forEach((n, i) => document.documentElement.style.setProperty('--' + n, t[i]));
+  document.querySelector('meta[name=theme-color]').content = t[1];
+}
+
+function render() {
+  if (!state) return;
+  if (scene < 0 || scene >= state.scenes.length) scene = state.current || 0;
+  if (state.scenes[scene] && state.scenes[scene].hidden) { const v = state.scenes.findIndex(s => !s.hidden); if (v >= 0) scene = v; }
+  const nav = $('#scenes');
+  nav.innerHTML = '';
+  const order = state.scenes.map((s, i) => i).sort((a, b) => (state.scenes[a].auto ? 1 : 0) - (state.scenes[b].auto ? 1 : 0));
+  let sepDone = false;
+  order.forEach(i => {
+    const s = state.scenes[i];
+    if (s.hidden) return;
+    if (s.auto && !sepDone) { sepDone = true; if (order.some(j => !state.scenes[j].auto)) { const sp = document.createElement('span'); sp.className = 'sep'; nav.appendChild(sp); } }
+    const b = document.createElement('button');
+    b.textContent = s.name; b.className = (i === scene ? 'active' : '') + (s.auto ? ' auto' : '');
+    if (split && splitList().includes(i)) b.classList.add('incol');
+    b.onclick = () => {
+      if (split) { let l = splitList(); l = l.includes(i) ? l.filter(x => x !== i) : l.concat(i); if (!l.length) l = [i]; localStorage.setItem('sdlp-split', JSON.stringify(l)); render(); return; }
+      scene = i; phonePick = true; localStorage.setItem('sdlp-scene', i); render();
+    };
+    nav.appendChild(b);
+  });
+  const act = nav.querySelector('.active'); if (act) act.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  $('#btn-profile').style.display = (state.profiles || []).length > 1 ? '' : 'none';
+  document.documentElement.style.setProperty('--cols', cols);
+  renderSplit();
+  if (split) { $('#grid').innerHTML = ''; $('#msg').textContent = ''; return; }
+  fillGrid($('#grid'), scene);
+  if (fitOn) { const n = Object.keys(state.scenes[scene].keys || {}).length; const f = () => fitPhoneGrid($('#grid'), $('main'), n, 10, 24); f(); setTimeout(f, 150); }
+  $('#msg').textContent = Object.keys(state.scenes[scene].keys || {}).length ? '' : 'Esta cena não tem teclas.';
+}
+function fillGrid(grid, sIdx) {
+  const keys = state.scenes[sIdx].keys || {};
+  const ids = Object.keys(keys).map(Number).sort((a, b) => a - b);
+  grid.innerHTML = '';
+  ids.forEach(id => {
+    const k = keys[id];
+    const el = document.createElement('div');
+    el.className = 'key';
+    if (k.color) { el.style.background = k.color; el.style.color = '#fff'; }
+    if (k.textColor) el.style.color = k.textColor;
+    const ic = document.createElement('div'); ic.className = 'ic';
+    const v = k.view || {};
+    let has = false, img = false;
+    if (v.img) { const i = document.createElement('img'); i.src = v.img; ic.appendChild(i); has = img = true; if (v.gen) el.classList.add('gen'); }
+    else if (v.emo) { const s = document.createElement('span'); s.textContent = v.emo; ic.appendChild(s); has = true; }
+    el.appendChild(ic);
+    const showLabel = k.label && !k.hideLabel && state.showLabels !== false;
+    if (showLabel) { const l = document.createElement('div'); l.className = 'lb'; l.textContent = k.label; el.appendChild(l); }
+    if (!has) el.classList.add('textonly');
+    if (!showLabel) el.classList.add('nolabel');
+    if (k.imageFill && img) { el.classList.add('fill'); if (!k.textColor) el.style.color = '#fff'; }
+    el.onclick = () => press(sIdx, id, el);
+    grid.appendChild(el);
+  });
+}
+
+async function press(s, id, el) {
+  if (navigator.vibrate) navigator.vibrate(15);
+  try {
+    const rr = await fetch(`/api/press?k=${encodeURIComponent(token)}&s=${s}&id=${id}&where=${where}`, { method: 'POST', headers: H() });
+    if (needLogin(rr)) return;
+    const r = await rr.json();
+    if (r.scene !== undefined) { scene = r.scene; localStorage.setItem('sdlp-scene', scene); render(); return; }
+    if (r.phone === 'notes') { openNotes(s, id); return; }
+    if (r.phone === 'shortcuts') { openSc(); return; }
+    if (r.phone && phoneOpen(r)) { el.classList.add('ok'); setTimeout(() => el.classList.remove('ok'), 450); return; }
+    el.classList.add(r.ok ? 'ok' : 'err'); setTimeout(() => el.classList.remove('ok', 'err'), 450);
+    if (!r.ok) toast(r.error || 'Falhou');
+  } catch (e) { toast('Sem conexão com o computador'); }
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/rev?k=' + encodeURIComponent(token), { cache: 'no-store', headers: H() });
+    if (needLogin(r)) { $('#msg').textContent = 'Digite a senha do computador.'; return; }
+    $('#login').classList.remove('open');
+    if (r.status === 403) { $('#msg').textContent = 'Código de acesso inválido. Escaneie o QR code de novo no computador (⚙ > Celular).'; $('#grid').innerHTML = ''; return; }
+    const j = await r.json();
+    document.body.classList.toggle('can-screen', !!j.screen);
+    const ds = JSON.stringify(j.displays || []);
+    if (ds !== JSON.stringify(displays)) { displays = j.displays || []; renderDisps(); }
+    if (follow && state && j.current !== lastCurrent && j.current !== undefined) { lastCurrent = j.current; if (scene !== j.current && followTo(j.current)) { scene = j.current; localStorage.setItem('sdlp-scene', scene); render(); } }
+    if (j.rev !== rev) {
+      state = await fetch('/api/state?k=' + encodeURIComponent(token), { cache: 'no-store', headers: H() }).then(r => r.json());
+      rev = state.rev;
+      if (follow && (lastCurrent === null || lastCurrent !== state.current)) { const fresh = lastCurrent === null; lastCurrent = state.current; if (fresh || followTo(state.current)) scene = state.current; localStorage.setItem('sdlp-scene', scene); }
+      applyTheme(); render();
+    }
+  } catch (e) { $('#msg').textContent = 'Sem conexão. O computador está ligado e o StreamDeck LP aberto?'; }
+}
+$('#less').onclick = () => { cols = Math.min(10, cols + 1); localStorage.setItem('sdlp-cols', cols); render(); };
+$('#more').onclick = () => { cols = Math.max(1, cols - 1); localStorage.setItem('sdlp-cols', cols); render(); };
+// ---------- Tela do computador ----------
+let sOpen = false, sMode = localStorage.getItem('sdlp-smode') || 'screen', sUrl = '', sTimer = 0;
+let sDisp = parseInt(localStorage.getItem('sdlp-sdisp') || '0', 10) || 0, displays = [];
+function renderDisps() {
+  const box = $('#s-disps');
+  box.innerHTML = '';
+  const list = displays.length ? displays : [{ i: 0, name: 'Tela' }];
+  if (sDisp >= list.length) sDisp = 0;
+  list.forEach(d => {
+    const b = document.createElement('button');
+    b.textContent = '🖥 ' + (list.length > 1 ? (d.i + 1) : 'Tela');
+    b.title = d.name + (d.w ? ' • ' + d.w + '×' + d.h : '');
+    b.className = sMode === 'screen' && d.i === sDisp ? 'on' : '';
+    b.onclick = () => { sDisp = d.i; localStorage.setItem('sdlp-sdisp', sDisp); setMode('screen'); };
+    box.appendChild(b);
+  });
+}
+const view = $('#view'), shot = $('#shot');
+function setMode(m) { sMode = m; localStorage.setItem('sdlp-smode', m); $('#s-mode-window').classList.toggle('on', m === 'window'); renderDisps(); }
+async function nextFrame() {
+  if (!sOpen) return;
+  const w = Math.round(Math.min(2560, innerWidth * (devicePixelRatio || 1) * Math.min(2.5, Z.z)));
+  try {
+    const r = await fetch(`/api/screen.jpg?k=${encodeURIComponent(token)}&mode=${sMode}&d=${sDisp}&w=${w}&t=${Date.now()}`, { cache: 'no-store', headers: H() });
+    if (needLogin(r)) return;
+    if (r.status !== 200) { const j = await r.json().catch(() => ({})); $('#s-msg').textContent = j.error || 'Não foi possível ver a tela'; $('#s-msg').style.display = ''; sTimer = setTimeout(nextFrame, 1500); return; }
+    const app = decodeURIComponent(r.headers.get('X-App') || '');
+    const dn = parseInt(r.headers.get('X-Disp') || '0', 10);
+    $('#s-title').textContent = r.headers.get('X-Mode') === 'window' ? app + (displays.length > 1 ? ' • tela ' + (dn + 1) : '') : ((displays[dn] && displays[dn].name) || 'Tela inteira');
+    const cur = (r.headers.get('X-Cursor') || '').split(',').map(Number);
+    const b = await r.blob();
+    const u = URL.createObjectURL(b);
+    shot.onload = () => { if (sUrl) URL.revokeObjectURL(sUrl); sUrl = u; $('#s-msg').style.display = 'none'; if (!g) { pcCursor = cur.length === 2 && cur.every(isFinite) ? cur : pcCursor; drawCursor(); } sTimer = setTimeout(nextFrame, 40); };
+    shot.onerror = () => { sTimer = setTimeout(nextFrame, 500); };
+    shot.src = u;
+  } catch (e) { $('#s-msg').textContent = 'Sem conexão com o computador'; $('#s-msg').style.display = ''; sTimer = setTimeout(nextFrame, 1500); }
+}
+function openScreen() { sOpen = true; $('#scr').classList.add('open'); setMode(sMode); clearTimeout(sTimer); nextFrame(); }
+function closeScreen() { sOpen = false; $('#scr').classList.remove('open'); clearTimeout(sTimer); }
+$('#btn-screen').onclick = openScreen;
+$('#s-back').onclick = closeScreen;
+$('#s-mode-window').onclick = () => setMode('window');
+$('#s-zoom').onclick = () => { setZoom(1, 0, 0); };
+$('#s-drag').onclick = () => { dragMode = !dragMode; $('#s-drag').classList.toggle('on', dragMode); toast(dragMode ? 'Arrastar ligado: o dedo segura o botão do mouse' : 'Arrastar desligado: o dedo só move o mouse'); };
+$('#s-up').onclick = () => input({ t: 'wheel', dy: 360 });
+$('#s-down').onclick = () => input({ t: 'wheel', dy: -360 });
+$('#s-kb').onclick = () => { const k = $('#keys'); k.classList.toggle('open'); $('#s-kb').classList.toggle('on', k.classList.contains('open')); if (k.classList.contains('open')) $('#s-text').focus(); };
+
+function input(d) {
+  return fetch('/api/input?k=' + encodeURIComponent(token), { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify(d) })
+    .then(r => { if (needLogin(r)) throw 0; return r.json(); }).then(j => { if (!j.ok && j.error) toast(j.error); }).catch((e) => { if (e !== 0) toast('Sem conexão com o computador'); });
+}
+// ---------- Zoom (pinça) ----------
+const Z = { z: 1, tx: 0, ty: 0 };
+function applyZoom() {
+  shot.style.transform = Z.z === 1 ? '' : `translate(${Z.tx}px, ${Z.ty}px) scale(${Z.z})`;
+  $('#s-zoom').textContent = (Math.round(Z.z * 10) / 10) + '×';
+  $('#s-zoom').classList.toggle('on', Z.z > 1);
+  drawCursor();
+}
+function clampPan() {
+  const w = shot.offsetWidth, h = shot.offsetHeight, vw = view.clientWidth, vh = view.clientHeight;
+  const bx = shot.offsetLeft, by = shot.offsetTop;
+  const sw = w * Z.z, sh = h * Z.z;
+  // a imagem aumentada não pode sair da tela
+  const minX = Math.min(0, vw - bx - sw), maxX = Math.max(0, -bx);
+  const minY = Math.min(0, vh - by - sh), maxY = Math.max(0, -by);
+  if (sw <= vw) Z.tx = (vw - sw) / 2 - bx; else Z.tx = Math.max(minX, Math.min(maxX, Z.tx));
+  if (sh <= vh) Z.ty = (vh - sh) / 2 - by; else Z.ty = Math.max(minY, Math.min(maxY, Z.ty));
+}
+function setZoom(z, mx, my) { // mx,my: ponto (na área da imagem) que fica parado
+  const nz = Math.max(1, Math.min(6, z));
+  const px = (mx - Z.tx) / Z.z, py = (my - Z.ty) / Z.z;
+  Z.z = nz; Z.tx = mx - px * nz; Z.ty = my - py * nz;
+  if (nz === 1) { Z.tx = 0; Z.ty = 0; } else clampPan();
+  applyZoom();
+}
+function localPt(clientX, clientY) { const v = view.getBoundingClientRect(); return { x: clientX - v.left - shot.offsetLeft, y: clientY - v.top - shot.offsetTop }; }
+
+function norm(t) {
+  const r = shot.getBoundingClientRect(), v = view.getBoundingClientRect();
+  return { x: (t.clientX - r.left) / r.width, y: (t.clientY - r.top) / r.height, cx: t.clientX - v.left, cy: t.clientY - v.top };
+}
+// Cursor do PC desenhado em cima da imagem
+let pcCursor = null;
+function drawCursor() {
+  const c = $('#cursor');
+  if (!pcCursor || pcCursor[0] < 0 || pcCursor[0] > 1 || pcCursor[1] < 0 || pcCursor[1] > 1) { c.style.display = 'none'; return; }
+  const r = shot.getBoundingClientRect(), v = view.getBoundingClientRect();
+  c.style.display = 'block';
+  c.style.left = (r.left - v.left + pcCursor[0] * r.width) + 'px';
+  c.style.top = (r.top - v.top + pcCursor[1] * r.height) + 'px';
+}
+function showTap(p, drag) { const c = $('#tap'); c.style.display = 'block'; c.classList.toggle('drag', !!drag); c.style.left = p.cx + 'px'; c.style.top = p.cy + 'px'; clearTimeout(showTap.t); showTap.t = setTimeout(() => c.style.display = 'none', drag ? 1500 : 500); }
+function moveCursorLocal(p) { pcCursor = [p.x, p.y]; drawCursor(); }
+
+// Gestos:
+//  1 dedo arrastando = move o mouse (o cursor segue o dedo)
+//  1 toque = clique (seleciona) • 2 toques = duplo clique (abre) • segurar parado = botão direito
+//  tocar e logo depois segurar e arrastar (ou ligar 🖱 Arrastar) = arrastar segurando o botão
+//  2 dedos = pinça para zoom e mover a imagem; sem zoom, 2 dedos para cima/baixo = rolar
+let dragMode = false, g = null, lastTapAt = 0, lastTapPt = null, tapTimer = 0, lastMove = 0;
+const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+const mid = (a, b) => localPt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+view.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (e.touches.length >= 2) {
+    if (g && g.btn) input({ t: 'up', x: g.last.x, y: g.last.y });
+    clearTimeout(g && g.hold);
+    const m = mid(e.touches[0], e.touches[1]);
+    g = { two: true, d0: dist(e.touches[0], e.touches[1]), z0: Z.z, m0: m, last: m, tx0: Z.tx, ty0: Z.ty, kind: '', acc: 0 };
+    return;
+  }
+  const p = norm(e.touches[0]);
+  // tocou na imagem: a ação vale para esse ponto; tocou fora (faixa preta): vale para onde o mouse já está
+  const onImg = p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+  const base = pcCursor ? [Math.max(0, Math.min(1, pcCursor[0])), Math.max(0, Math.min(1, pcCursor[1]))] : [0.5, 0.5];
+  p.ax = onImg ? p.x : base[0]; p.ay = onImg ? p.y : base[1];
+  p.bx = base[0]; p.by = base[1];
+  const now = Date.now();
+  // segundo toque logo depois de um toque, no mesmo lugar: arrastar segurando o botão
+  const secondTap = lastTapPt && now - lastTapAt < 350 && Math.hypot(p.cx - lastTapPt.cx, p.cy - lastTapPt.cy) < 40;
+  if (secondTap) clearTimeout(tapTimer);
+  g = { start: p, last: p, t: now, moved: false, btn: false, second: secondTap };
+  g.hold = setTimeout(() => {
+    if (g && !g.moved && !g.two && !g.second) { g.done = true; showTap(p); pcCursor = [p.ax, p.ay]; drawCursor(); input({ t: 'right', x: p.ax, y: p.ay }); if (navigator.vibrate) navigator.vibrate(30); }
+  }, 600);
+}, { passive: false });
+view.addEventListener('touchmove', (e) => {
+  if (!g) return;
+  e.preventDefault();
+  if (g.two) {
+    if (e.touches.length < 2) return;
+    const d = dist(e.touches[0], e.touches[1]), m = mid(e.touches[0], e.touches[1]);
+    const ratio = d / g.d0;
+    if (!g.kind) {
+      if (Math.abs(ratio - 1) > 0.08) g.kind = 'pinch';
+      else if (Math.hypot(m.x - g.m0.x, m.y - g.m0.y) > 14) g.kind = Z.z > 1 ? 'pan' : 'scroll';
+    }
+    if (g.kind === 'pinch' || g.kind === 'pan') {
+      // zoom em volta do ponto entre os dedos, e mover junto com os dedos
+      const z = Math.max(1, Math.min(6, g.kind === 'pinch' ? g.z0 * ratio : Z.z));
+      const px = (g.m0.x - g.tx0) / g.z0, py = (g.m0.y - g.ty0) / g.z0;
+      Z.z = z; Z.tx = m.x - px * z; Z.ty = m.y - py * z;
+      if (z === 1) { Z.tx = 0; Z.ty = 0; } else clampPan();
+      applyZoom();
+    } else if (g.kind === 'scroll') {
+      g.acc += (m.y - g.last.y) * 3;
+      if (Math.abs(g.acc) >= 60) { input({ t: 'wheel', dy: Math.round(g.acc / 60) * 120 }); g.acc = 0; }
+    }
+    g.last = m;
+    return;
+  }
+  const p = norm(e.touches[0]);
+  if (!g.moved && Math.hypot(p.cx - g.start.cx, p.cy - g.start.cy) > 8) {
+    g.moved = true; clearTimeout(g.hold);
+    // o mouse anda junto com o dedo, a partir de onde ele está (como um touchpad)
+    g.ox = g.start.bx; g.oy = g.start.by;
+    if (g.second || dragMode) { g.btn = true; g.ox = g.start.ax; g.oy = g.start.ay; input({ t: 'down', x: g.ox, y: g.oy }); if (navigator.vibrate) navigator.vibrate(15); }
+  }
+  if (g.moved) {
+    const r = shot.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, g.ox + (p.cx - g.start.cx) / r.width));
+    const y = Math.max(0, Math.min(1, g.oy + (p.cy - g.start.cy) / r.height));
+    g.last = { x, y };
+    pcCursor = [x, y]; drawCursor();
+    if (g.btn) showTap(p, true);
+    if (Date.now() - lastMove > 45) { lastMove = Date.now(); input({ t: 'move', x, y }); }
+  }
+}, { passive: false });
+view.addEventListener('touchend', (e) => {
+  if (!g) return;
+  e.preventDefault();
+  if (e.touches.length > 0 && !g.two) return;
+  const cur = g;
+  if (e.touches.length === 0) g = null; else return;
+  clearTimeout(cur.hold);
+  if (cur.two || cur.done) return;
+  if (cur.moved) {
+    input({ t: cur.btn ? 'up' : 'move', x: cur.last.x, y: cur.last.y });
+    lastTapPt = null;
+    return;
+  }
+  const p = cur.start;
+  showTap(p);
+  pcCursor = [p.ax, p.ay]; drawCursor();
+  if (cur.second) { lastTapPt = null; input({ t: 'dbl', x: p.ax, y: p.ay }); return; } // dois toques = abrir
+  lastTapAt = Date.now(); lastTapPt = p;
+  tapTimer = setTimeout(() => { lastTapPt = null; input({ t: 'click', x: p.ax, y: p.ay }); }, 300);
+}, { passive: false });
+window.addEventListener('resize', () => { if (Z.z > 1) { clampPan(); applyZoom(); } else drawCursor(); });
+// Com mouse (ex.: tablet com mouse ou teste no PC)
+view.addEventListener('click', (e) => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; const p = norm(e); input({ t: 'click', x: p.x, y: p.y }); });
+document.querySelectorAll('#keys [data-k]').forEach(b => b.onclick = () => input({ t: 'key', key: b.dataset.k }));
+function sendText() { const v = $('#s-text').value; if (!v) return; input({ t: 'text', text: v }); $('#s-text').value = ''; }
+$('#keys [data-send]').onclick = sendText;
+$('#s-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if ($('#s-text').value) sendText(); else input({ t: 'key', key: 'Enter' }); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(sTimer); else if (sOpen) nextFrame(); });
+
+// ---------- Acompanhar a cena do PC ----------
+let follow = localStorage.getItem('sdlp-follow') !== '0', lastCurrent = null;
+// cena escolhida no celular: só segue o PC quando ele vai para a cena de um programa
+let phonePick = false;
+function followTo(c) {
+  if (!state || !state.scenes[c]) return true;
+  if (!phonePick) return true;
+  const s = state.scenes[c];
+  if (s.win || !s.auto || s.hidden) return false;
+  phonePick = false; return true;
+}
+function showFollow() { $('#btn-follow').classList.toggle('on', follow); $('#btn-follow').style.opacity = follow ? 1 : .45; }
+$('#btn-follow').onclick = () => { follow = !follow; localStorage.setItem('sdlp-follow', follow ? '1' : '0'); showFollow(); toast(follow ? 'O celular acompanha a cena do PC' : 'O celular fica na cena que você escolher'); if (follow) { lastCurrent = null; rev = -1; load(); } };
+showFollow();
+
+// ---------- Bloco de notas ----------
+let ntRef = null, ntTimer = 0;
+async function openNotes(s, id) {
+  ntRef = { s, id };
+  $('#nt').classList.add('open'); $('#nt-text').value = ''; $('#nt-st').textContent = 'Carregando...';
+  try {
+    const r = await fetch(`/api/notes?k=${encodeURIComponent(token)}&s=${s}&id=${id}`, { headers: H(), cache: 'no-store' });
+    if (needLogin(r)) return;
+    const j = await r.json();
+    $('#nt-title').textContent = '📝 ' + (j.label || 'Notas');
+    $('#nt-text').value = j.note || '';
+    $('#nt-st').textContent = j.saved ? 'Salvo em ' + j.saved : '';
+  } catch (e) { $('#nt-st').textContent = 'Sem conexão com o computador'; }
+}
+async function saveNotes() {
+  if (!ntRef) return;
+  clearTimeout(ntTimer);
+  try {
+    const r = await fetch(`/api/notes?k=${encodeURIComponent(token)}&s=${ntRef.s}&id=${ntRef.id}`, { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ note: $('#nt-text').value }) });
+    const j = await r.json();
+    $('#nt-st').textContent = j.ok ? 'Salvo em ' + j.saved : (j.error || 'Não salvou');
+  } catch (e) { $('#nt-st').textContent = 'Sem conexão: não salvou'; }
+}
+$('#nt-text').addEventListener('input', () => { $('#nt-st').textContent = 'Digitando...'; clearTimeout(ntTimer); ntTimer = setTimeout(saveNotes, 800); });
+$('#nt-close').onclick = async () => { await saveNotes(); ntRef = null; $('#nt').classList.remove('open'); };
+
+// ---------- Atalhos do programa em uso ----------
+let scData = null;
+async function openSc() {
+  $('#scv').classList.add('open'); $('#sc-list').innerHTML = '<div class="msg">Carregando...</div>';
+  try {
+    const r = await fetch('/api/shortcuts?k=' + encodeURIComponent(token), { headers: H(), cache: 'no-store' });
+    if (needLogin(r)) return;
+    scData = await r.json();
+    $('#sc-title').textContent = '⌨ ' + (scData.app || 'Atalhos');
+    renderSc();
+  } catch (e) { $('#sc-list').innerHTML = '<div class="msg">Sem conexão com o computador</div>'; }
+}
+const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const prettyKey = (a) => String(a || '').replace(/Control/g, 'Ctrl').replace(/Super/g, 'Win').replace(/\+/g, ' + ');
+function renderSc() {
+  const q = nrm($('#sc-q').value.trim());
+  const list = $('#sc-list'); list.innerHTML = '';
+  let n = 0;
+  (scData.groups || []).forEach(g => {
+    const items = g.items.filter(it => !q || nrm(it[0]).includes(q) || nrm(g.name).includes(q) || nrm(prettyKey(it[1])).includes(q));
+    if (!items.length) return;
+    const h = document.createElement('div'); h.className = 'scg'; h.textContent = g.name; list.appendChild(h);
+    items.forEach(it => {
+      n++;
+      const b = document.createElement('button'); b.className = 'sci';
+      const ic = scData.icons && scData.icons[it[0]];
+      if (ic) { const im = document.createElement('img'); im.src = ic; b.appendChild(im); }
+      const nm = document.createElement('span'); nm.className = 'n'; nm.textContent = it[0]; b.appendChild(nm);
+      const kb = document.createElement('kbd'); kb.textContent = prettyKey(it[1]); b.appendChild(kb);
+      b.onclick = async () => {
+        if (navigator.vibrate) navigator.vibrate(15);
+        try { const r = await fetch('/api/hotkey?k=' + encodeURIComponent(token), { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ key: it[1] }) }).then(r => r.json()); toast(r.ok ? '✓ ' + it[0] : (r.error || 'Falhou')); } catch (e) { toast('Sem conexão com o computador'); }
+      };
+      list.appendChild(b);
+    });
+  });
+  if (!n) list.innerHTML = '<div class="msg">Nada encontrado.</div>';
+}
+$('#sc-q').addEventListener('input', renderSc);
+$('#btn-sc').onclick = openSc;
+$('#sc-reload').onclick = openSc;
+$('#sc-close').onclick = () => $('#scv').classList.remove('open');
+
+// ---------- Perfis ----------
+$('#btn-profile').onclick = () => {
+  const box = $('#pf-list'); box.innerHTML = '';
+  (state.profiles || []).forEach((n, i) => {
+    const b = document.createElement('button'); b.textContent = n; if (i === state.currentProfile) b.className = 'on';
+    b.onclick = async () => {
+      try { await fetch('/api/profile?k=' + encodeURIComponent(token) + '&i=' + i, { method: 'POST', headers: H() }); toast('Perfil: ' + n); } catch (e) { toast('Sem conexão com o computador'); }
+      $('#pf').classList.remove('open'); lastCurrent = null; setTimeout(() => { rev = -1; load(); }, 600);
+    };
+    box.appendChild(b);
+  });
+  $('#pf').classList.add('open');
+};
+$('#pf-close').onclick = () => $('#pf').classList.remove('open');
+
+$('#pw-go').onclick = doLogin;
+$('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+load();
+setInterval(load, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+// ---------- Abrir no celular (📱) ou no PC (🖥) ----------
+let where = 'pc'; // todas as teclas executam no PC
+function showWhere() {
+  $('#btn-where').textContent = where === 'phone' ? '📱' : '🖥';
+  $('#btn-where').classList.toggle('on', where === 'phone');
+}
+showWhere();
+$('#btn-where').onclick = () => {
+  where = where === 'phone' ? 'pc' : 'phone';
+  localStorage.setItem('sdlp-where', where);
+  showWhere();
+  toast(where === 'phone' ? '📱 Sites, pastas, arquivos, capturas, calculadora e área de transferência abrem no celular' : '🖥 Todas as teclas abrem no PC');
+};
+const IS_APP = /StreamDeckLP-App/.test(navigator.userAgent);
+function openExt(url) {
+  if (IS_APP && window.App && App.openExternal) App.openExternal(url);
+  else window.open(url, '_blank');
+}
+function apiUrl(p, extra) { return location.origin + p + '?k=' + encodeURIComponent(token) + (sess ? '&sx=' + encodeURIComponent(sess) : '') + (extra || ''); }
+function fileUrl(fp, dl) { return apiUrl('/api/file', '&path=' + encodeURIComponent(fp) + (dl ? '&dl=1' : '')); }
+function phoneOpen(r) {
+  switch (r.phone) {
+    case 'url': openExt(r.url); return true;
+    case 'urls': r.urls.forEach((u, i) => setTimeout(() => openExt(u), i * 400)); return true;
+    case 'folder': openFolder(r.path); return true;
+    case 'file': openFile(r.path, r.name); return true;
+    case 'image': openImage(); return true;
+    case 'clip': openClip(); return true;
+    case 'calc': openCalc(); return true;
+  }
+  return false;
+}
+
+// Arquivos do PC
+let fbPath = '', fbParent = null;
+const FICON = (n) => /\.(jpe?g|png|gif|webp|bmp)$/i.test(n) ? '🖼' : /\.(mp4|mov|webm|avi|mkv)$/i.test(n) ? '🎬' : /\.(mp3|wav|ogg|m4a|flac)$/i.test(n) ? '🎵' : /\.pdf$/i.test(n) ? '📕' : /\.(docx?|txt|rtf|odt)$/i.test(n) ? '📄' : /\.(xlsx?|csv)$/i.test(n) ? '📊' : /\.(zip|rar|7z)$/i.test(n) ? '🗜' : /\.(cdr|ai|psd|eps)$/i.test(n) ? '🎨' : /\.(exe|msi|lnk)$/i.test(n) ? '⚙' : '📄';
+function fmtSize(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB'; }
+async function openFolder(p) {
+  $('#fb').classList.add('open');
+  const list = $('#fb-list');
+  list.innerHTML = '<div class="fb-msg">Carregando...</div>';
+  try {
+    const r = await fetch(apiUrl('/api/ls', '&path=' + encodeURIComponent(p || '')), { headers: H(), cache: 'no-store' });
+    if (needLogin(r)) return;
+    const j = await r.json();
+    if (j.error) { list.innerHTML = ''; const m = document.createElement('div'); m.className = 'fb-msg'; m.textContent = j.error; list.appendChild(m); return; }
+    fbPath = j.path; fbParent = j.parent;
+    $('#fb-title').textContent = j.path ? '📁 ' + j.path : '📁 Arquivos do PC';
+    $('#fb-up').disabled = j.parent === null;
+    list.innerHTML = '';
+    if (!j.items.length) list.innerHTML = '<div class="fb-msg">Pasta vazia</div>';
+    j.items.forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'fi';
+      d.innerHTML = '<span class="ic"></span><div class="nm"><div class="n"></div><div class="sub"></div></div>';
+      d.querySelector('.ic').textContent = it.dir ? (it.place ? (/^Disco/.test(it.name) ? '💽' : '⭐') : '📁') : FICON(it.name);
+      d.querySelector('.n').textContent = it.name;
+      d.querySelector('.sub').textContent = it.dir ? (it.place ? it.path : '') : fmtSize(it.size) + (it.mtime ? ' · ' + new Date(it.mtime).toLocaleDateString('pt-BR') : '');
+      if (it.dir) d.onclick = () => openFolder(it.path);
+      else {
+        d.onclick = () => openFile(it.path, it.name);
+        const dl = document.createElement('button');
+        dl.textContent = '⬇';
+        dl.title = 'Baixar para o celular';
+        dl.onclick = (e) => { e.stopPropagation(); downloadFile(it.path, it.name); };
+        d.appendChild(dl);
+      }
+      list.appendChild(d);
+    });
+    list.scrollTop = 0;
+  } catch (e) { list.innerHTML = '<div class="fb-msg">Sem conexão com o computador</div>'; }
+}
+function openFile(fp, name) { openExt(fileUrl(fp, false)); }
+function downloadFile(fp, name) {
+  const u = fileUrl(fp, true);
+  if (IS_APP && window.App && App.download) { App.download(u, name || 'arquivo'); toast('⬇ Baixando ' + (name || '') + ' para a pasta Downloads do celular'); }
+  else { const a = document.createElement('a'); a.href = u; a.download = name || ''; document.body.appendChild(a); a.click(); a.remove(); }
+}
+$('#fb-close').onclick = () => $('#fb').classList.remove('open');
+$('#fb-up').onclick = () => { if (fbParent !== null) openFolder(fbParent); };
+$('#fb-home').onclick = () => openFolder('');
+
+// Captura
+let imUrl = '';
+async function openImage() {
+  $('#im').classList.add('open');
+  $('#im-img').removeAttribute('src');
+  try {
+    const r = await fetch(apiUrl('/api/lastcap.png', '&t=' + Date.now()), { headers: H(), cache: 'no-store' });
+    if (needLogin(r)) return;
+    if (!r.ok) { toast('Não deu para pegar a captura'); return; }
+    if (imUrl) URL.revokeObjectURL(imUrl);
+    imUrl = URL.createObjectURL(await r.blob());
+    $('#im-img').src = imUrl;
+  } catch (e) { toast('Sem conexão com o computador'); }
+}
+$('#im-close').onclick = () => $('#im').classList.remove('open');
+$('#im-save').onclick = () => {
+  const u = apiUrl('/api/lastcap.png', '&dl=1');
+  const name = 'Captura ' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png';
+  if (IS_APP && window.App && App.download) { App.download(u, name); toast('⬇ Salvando na pasta Downloads do celular'); }
+  else { const a = document.createElement('a'); a.href = imUrl || u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+};
+
+// Área de transferência
+async function openClip() {
+  $('#clp').classList.add('open');
+  $('#clp-pc').value = 'Carregando...';
+  try {
+    const r = await fetch(apiUrl('/api/clip'), { headers: H(), cache: 'no-store' });
+    if (needLogin(r)) return;
+    const j = await r.json();
+    $('#clp-pc').value = j.text || '';
+    if (!j.text && j.image) $('#clp-pc').placeholder = 'No PC está copiada uma imagem (só texto aparece aqui)';
+  } catch (e) { $('#clp-pc').value = ''; toast('Sem conexão com o computador'); }
+}
+async function copyPhone(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  if (IS_APP && window.App && App.copy) { App.copy(text); return true; }
+  const t = $('#clp-pc'); t.removeAttribute('readonly'); t.select(); const ok = document.execCommand('copy'); t.setAttribute('readonly', ''); return ok;
+}
+$('#clp-copy').onclick = async () => { toast((await copyPhone($('#clp-pc').value)) ? '📋 Copiado no celular' : 'Não deu para copiar: segure no texto e escolha Copiar'); };
+$('#clp-send').onclick = async () => {
+  try {
+    const r = await fetch(apiUrl('/api/clip'), { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ text: $('#clp-ph').value }) });
+    const j = await r.json();
+    toast(j.ok ? '💻 Copiado no PC. Agora é só colar (Ctrl+V) lá.' : (j.error || 'Não deu'));
+  } catch (e) { toast('Sem conexão com o computador'); }
+};
+$('#clp-reload').onclick = openClip;
+$('#clp-close').onclick = () => $('#clp').classList.remove('open');
+
+// Calculadora
+let cExp = '';
+function calcShow(res) { $('#calc-exp').textContent = cExp.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ','); $('#calc-out').textContent = res !== undefined ? res : (cExp ? cExp.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',') : '0'); }
+function calcEval(e) {
+  const safe = e.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+  if (!/^[\d+\-*/().\s]*$/.test(safe)) return 'Erro';
+  try { const v = Function('"use strict";return (' + safe + ')')(); if (!isFinite(v)) return 'Erro'; return String(Math.round(v * 1e10) / 1e10).replace('.', ','); } catch (x) { return 'Erro'; }
+}
+document.querySelectorAll('.calc-keys button').forEach(b => b.onclick = () => {
+  const c = b.dataset.c;
+  if (navigator.vibrate) navigator.vibrate(8);
+  if (c === 'C') { cExp = ''; calcShow(); return; }
+  if (c === 'B') { cExp = cExp.slice(0, -1); calcShow(); return; }
+  if (c === '=') { const r = calcEval(cExp); $('#calc-exp').textContent = cExp.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',') + ' ='; $('#calc-out').textContent = r; if (r !== 'Erro') cExp = r.replace(',', '.'); return; }
+  cExp += c === ',' ? '.' : c;
+  calcShow();
+});
+function openCalc() { $('#calc').classList.add('open'); calcShow(); }
+$('#calc-close').onclick = () => $('#calc').classList.remove('open');
+
+// ---------- Ajustar as teclas à tela (de acordo com a quantidade) ----------
+let fitOn = localStorage.getItem('sdlp-fit') !== '0';
+function fitPhoneGrid(grid, box, n, gap, pad) {
+  if (!n) return;
+  const W = box.clientWidth - pad, H = box.clientHeight - pad;
+  if (W <= 0 || H <= 0) return;
+  let best = 1, bs = 0;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const side = Math.min((W - gap * (c - 1)) / c, (H - gap * (r - 1)) / r);
+    if (side > bs) { bs = side; best = c; }
+  }
+  const side = Math.max(34, Math.floor(bs));
+  grid.style.gridTemplateColumns = `repeat(${best}, ${side}px)`;
+  grid.style.justifyContent = 'center';
+  grid.querySelectorAll('.ic span').forEach(sp => { sp.style.fontSize = Math.round(side * 0.36) + 'px'; });
+}
+addEventListener('resize', () => { if (fitOn && state) render(); });
+function showFit() { $('#btn-fit').classList.toggle('on', fitOn); }
+showFit();
+$('#btn-fit').onclick = () => { fitOn = !fitOn; localStorage.setItem('sdlp-fit', fitOn ? '1' : '0'); if (!fitOn) $('#grid').style.gridTemplateColumns = ''; showFit(); render(); toast(fitOn ? 'Teclas ajustadas à tela' : 'Tamanho manual: use − e +'); };
+
+// ---------- Várias cenas juntas (cada uma com sua barra de rolagem) ----------
+let split = localStorage.getItem('sdlp-splitOn') === '1';
+let scols = parseInt(localStorage.getItem('sdlp-scols') || '0', 10) || 2;
+function splitList() {
+  let l = [];
+  try { l = JSON.parse(localStorage.getItem('sdlp-split') || '[]'); } catch (e) {}
+  l = (Array.isArray(l) ? l : []).filter(i => state && i >= 0 && i < state.scenes.length && !state.scenes[i].hidden);
+  if (!l.length && state) { l = [scene]; const nx = state.scenes.findIndex((s, i) => i !== scene && !s.hidden); if (nx >= 0) l.push(nx); }
+  return l;
+}
+function renderSplit() {
+  document.body.classList.toggle('split-on', split);
+  $('#btn-split').classList.toggle('on', split);
+  const box = $('#split');
+  if (!split || !state) { box.innerHTML = ''; return; }
+  const keep = {};
+  box.querySelectorAll('.spc').forEach(c => { keep[c.dataset.i] = c.querySelector('.spb').scrollTop; });
+  box.innerHTML = '';
+  document.documentElement.style.setProperty('--scols', scols);
+  splitList().forEach(i => {
+    const c = document.createElement('div');
+    c.className = 'spc'; c.dataset.i = i;
+    const h = document.createElement('div'); h.className = 'sph';
+    const t = document.createElement('span'); t.textContent = state.scenes[i].name; h.appendChild(t);
+    const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Tirar esta cena');
+    x.onclick = () => { let l = splitList().filter(j => j !== i); if (!l.length) { split = false; localStorage.setItem('sdlp-splitOn', '0'); } localStorage.setItem('sdlp-split', JSON.stringify(l)); render(); };
+    h.appendChild(x);
+    const b = document.createElement('div'); b.className = 'spb';
+    const g = document.createElement('div'); g.className = 'spg'; b.appendChild(g);
+    fillGrid(g, i);
+    if (!g.children.length) { b.innerHTML = '<div class="msg">Sem teclas</div>'; }
+    c.append(h, b);
+    box.appendChild(c);
+    if (keep[i]) b.scrollTop = keep[i];
+  });
+  if (fitOn) { const fitCols = () => box.querySelectorAll('.spc').forEach(c => { const g = c.querySelector('.spg'); if (g) fitPhoneGrid(g, c.querySelector('.spb'), g.children.length, 6, 12); }); fitCols(); requestAnimationFrame(fitCols); setTimeout(fitCols, 150); }
+}
+$('#btn-split').onclick = () => {
+  split = !split;
+  localStorage.setItem('sdlp-splitOn', split ? '1' : '0');
+  render();
+  toast(split ? 'Várias cenas: toque nas abas para pôr ou tirar cenas • − + mudam o tamanho' : 'Uma cena por vez');
+};
+// − e + : na vista em conjunto mudam quantas teclas cabem por linha em cada coluna
+{
+  const fitOff = () => { if (fitOn) { fitOn = false; localStorage.setItem('sdlp-fit', '0'); $('#grid').style.gridTemplateColumns = ''; toast('Ajuste à tela desligado. Toque em ⤢ para religar'); showFit(); } };
+  const less0 = $('#less').onclick, more0 = $('#more').onclick;
+  const less = () => { fitOff(); less0(); }, more = () => { fitOff(); more0(); };
+  $('#less').onclick = () => { if (!split) return less(); fitOff(); scols = Math.min(8, scols + 1); localStorage.setItem('sdlp-scols', scols); renderSplit(); };
+  $('#more').onclick = () => { if (!split) return more(); fitOff(); scols = Math.max(1, scols - 1); localStorage.setItem('sdlp-scols', scols); renderSplit(); };
+}
+
+// ---------- App Android ----------
+const IN_APP = IS_APP;
+window.appBack = function () {
+  for (const [ov, btn] of [['#im', '#im-close'], ['#clp', '#clp-close'], ['#calc', '#calc-close'], ['#nt', '#nt-close'], ['#scv', '#sc-close'], ['#pf', '#pf-close']]) {
+    if ($(ov).classList.contains('open')) { $(btn).click(); return 1; }
+  }
+  if ($('#fb').classList.contains('open')) { if (fbParent !== null && fbPath) openFolder(fbParent); else $('#fb').classList.remove('open'); return 1; }
+  if (sOpen) { closeScreen(); return 1; }
+  return 0;
+};
+// App instalado mais velho que o do PC: oferece atualizar
+if (IN_APP) {
+  const vn = (navigator.userAgent.match(/StreamDeckLP-App\/([\d.]+)/) || [])[1];
+  const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  fetch('/api/hello', { cache: 'no-store' }).then(r => r.json()).then(h => {
+    if (!h.apk) return;
+    const has = (window.App && App.versionCode) ? h.apk.code > App.versionCode() : newer(h.apk.name, vn);
+    if (!has) return;
+    const bar = document.createElement('div');
+    bar.id = 'appbar';
+    bar.innerHTML = '<a href="#">📲 Atualizar o app para a versão ' + h.apk.name + '</a><button aria-label="Depois">✕</button>';
+    bar.querySelector('a').onclick = (e) => { e.preventDefault(); App.openExternal(location.origin + '/app.apk?v=' + h.apk.code); toast('Baixando... depois toque no arquivo para instalar'); };
+    bar.querySelector('button').onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  }).catch(() => {});
+}
+if (!IN_APP && /Android/i.test(navigator.userAgent) && localStorage.getItem('sdlp-noapp') !== '1') {
+  const bar = document.createElement('div');
+  bar.id = 'appbar';
+  bar.innerHTML = '<a href="/app.apk">📲 Baixar o app StreamDeck LP para Android</a><button aria-label="Fechar">✕</button>';
+  bar.querySelector('button').onclick = () => { localStorage.setItem('sdlp-noapp', '1'); bar.remove(); };
+  document.body.appendChild(bar);
+}
+</script>
+</body>
+</html>
