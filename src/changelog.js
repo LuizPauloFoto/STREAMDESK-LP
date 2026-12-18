@@ -1,6 +1,9 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.32.0', d: '18/12/2026', items: [
+    'Novos ícones na biblioteca: Chinela, Chinela alça e Chinela solado. Na tecla, clique em Ícone → Biblioteca e procure "chinela".',
+  ] },
   { v: '1.31.1', d: '18/12/2026', items: [
     'Corrigido: na lista de programas instalados e nas teclas, os programas mostram o ícone de verdade (CorelDRAW, Photoshop, Office...) em vez da folha branca com seta.',
     'Corrigido: teclas do CorelDRAW, do Office e de outros programas instalados pelo Windows Installer agora abrem o programa certo.',
