@@ -436,6 +436,10 @@
         <section data-cat="atualizacao" class="hidden">
           <h3>Atualização <a href="#" class="help-link" data-help="atualizar">❓ Ajuda</a></h3>
           <p class="hint" id="s-version" style="cursor:pointer" title="Clique para ver as novidades"></p>
+          <div id="s-upd-box" class="upd-box hidden">
+            <span id="s-upd-msg"></span>
+            <button id="s-upd-now" class="btn upd-go">⬆ Atualizar agora</button>
+          </div>
           <div class="inline wrap">
             <button id="s-upd-file" class="btn">Instalar atualização de um arquivo .zip…</button>
             <button id="s-upd-check" class="btn">Procurar atualização agora</button>
@@ -507,7 +511,13 @@
         <button class="x" data-close>✕</button>
       </div>
       <div class="dlg-body" id="changes-body"></div>
-      <div class="dlg-foot"><span class="grow"></span><button class="btn primary" data-close>Fechar</button></div>
+      <div class="dlg-foot">
+        <span id="chg-status" class="hint"></span>
+        <span class="grow"></span>
+        <button id="chg-check" class="btn">Procurar atualização</button>
+        <button id="chg-update" class="btn upd-go hidden">⬆ Atualizar agora</button>
+        <button class="btn primary" data-close>Fechar</button>
+      </div>
     </div>
   </div>
 

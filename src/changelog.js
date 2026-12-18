@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.35.0', d: '18/12/2026', items: [
+    'O número da versão no alto do painel fica vermelho quando tem atualização e verde quando você está na versão mais nova.',
+    'Botão "Atualizar agora" na janela de novidades (clique no número da versão) e em ⚙ → Atualização. Sem atualização, a janela de novidades tem o botão "Procurar atualização".',
+  ] },
   { v: '1.34.1', d: '18/12/2026', items: [
     'Novos desenhos dos ícones Chinela, Chinela alça e Chinela solado na Biblioteca de ícones, feitos a partir dos seus desenhos. Eles pegam a cor que você escolher.',
     'Teclas de atalho com "alça", "solado" ou "chinela" no nome ganham esses ícones sozinhas.',

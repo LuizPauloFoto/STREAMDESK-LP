@@ -2305,6 +2305,7 @@ async function autoCheckUpdate() {
   if (config.updateAuto === false || installedVersion) return;
   let r;
   try { r = await checkUpdate(false); } catch (e) { return; }
+  if (r && r.ok && win) win.webContents.send('update-status', { has: !!r.has, current: r.current, latest: r.latest });
   if (!r || !r.ok || !r.has) return;
   pendingUpdate = r;
   if (win) win.webContents.send('update-available', r);
@@ -2569,6 +2570,7 @@ function setupIpc() {
     try {
       const r = await checkUpdate(true);
       if (r.ok && r.has) { pendingUpdate = r; refreshTrayMenu(); }
+      if (r.ok && win) win.webContents.send('update-status', { has: !!r.has, current: r.current, latest: r.latest });
       return r;
     } catch (e) { return { ok: false, error: e.message }; }
   });

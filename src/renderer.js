@@ -1603,19 +1603,55 @@ $('#s-upd-check').addEventListener('click', async (e) => {
   await save();
   const r = await window.deck.updateCheck();
   if (!r.ok) { toast(r.error, true); return; }
-  if (!r.has) { toast('Você já está na versão mais nova (' + r.current + ')'); return; }
+  if (!r.has) { pendingUpd = null; updState = 'ok'; refreshUpdateUI(); toast('Você já está na versão mais nova (' + r.current + ')'); return; }
   offerUpdate(r);
 });
 
 let offeringUpdate = false;
 let pendingUpd = null;
 let autoOffered = '';
+let updInstalled = '';
+// Versão na barra: vermelha = tem atualização, verde = em dia
+function refreshUpdateUI() {
+  const v = $('#btn-version');
+  v.classList.toggle('upd', !!pendingUpd);
+  v.classList.toggle('ok', !pendingUpd && updState === 'ok');
+  if (pendingUpd) v.title = `Versão ${pendingUpd.latest} disponível (você tem a ${pendingUpd.current}). Clique para atualizar`;
+  else if (updInstalled) v.title = `Versão ${updInstalled} instalada: reinicie o programa para usar`;
+  else if (updState === 'ok') v.title = 'Você está na versão mais nova. Clique para ver as novidades';
+  else v.title = 'Ver as novidades de cada versão';
+  $('#btn-update').classList.toggle('hidden', !pendingUpd);
+  const msg = pendingUpd ? `Versão ${pendingUpd.latest} disponível (você tem a ${pendingUpd.current}).`
+    : updInstalled ? `Versão ${updInstalled} instalada. Reinicie o programa para usar.`
+    : updState === 'ok' ? 'Você está na versão mais nova.' : '';
+  $('#chg-status').textContent = msg;
+  $('#chg-status').style.color = pendingUpd ? '#f04438' : updState === 'ok' ? '#27a64a' : '';
+  $('#chg-update').classList.toggle('hidden', !pendingUpd);
+  $('#chg-check').classList.toggle('hidden', !!pendingUpd);
+  if (pendingUpd) $('#chg-update').textContent = `⬆ Atualizar para ${pendingUpd.latest}`;
+  $('#s-upd-box').classList.toggle('hidden', !pendingUpd);
+  if (pendingUpd) { $('#s-upd-msg').textContent = msg; $('#s-upd-now').textContent = `⬆ Atualizar para ${pendingUpd.latest}`; }
+}
+let updState = '';
 function showUpdateButton(r) {
   pendingUpd = r;
   const b = $('#btn-update');
-  b.classList.remove('hidden');
   b.title = `Versão ${r.latest} disponível (você tem a ${r.current}): clique para atualizar`;
+  refreshUpdateUI();
 }
+window.deck.onUpdateStatus((s) => {
+  if (s.has) return; // a própria versão nova chega por update-available
+  pendingUpd = null; updState = 'ok'; refreshUpdateUI();
+});
+$('#chg-update').addEventListener('click', () => { if (pendingUpd) offerUpdate(pendingUpd); });
+$('#s-upd-now').addEventListener('click', (e) => { e.preventDefault(); if (pendingUpd) offerUpdate(pendingUpd); });
+$('#chg-check').addEventListener('click', async () => {
+  $('#chg-status').textContent = 'Procurando...'; $('#chg-status').style.color = '';
+  const r = await window.deck.updateCheck();
+  if (!r.ok) { $('#chg-status').textContent = r.error; $('#chg-status').style.color = '#f04438'; return; }
+  if (!r.has) { pendingUpd = null; updState = 'ok'; refreshUpdateUI(); return; }
+  offerUpdate(r);
+});
 $('#btn-update').addEventListener('click', () => { if (pendingUpd) offerUpdate(pendingUpd); });
 
 async function offerUpdate(r) {
@@ -1630,7 +1666,7 @@ async function offerUpdateNow(r) {
   toast('Baixando atualização...');
   const res = await window.deck.updateInstall(r.url);
   if (!res.ok) { toast(res.error, true); return; }
-  $('#btn-update').classList.add('hidden'); pendingUpd = null;
+  pendingUpd = null; updInstalled = res.version; updState = 'ok'; refreshUpdateUI();
   if (await confirmBox(`Versão ${res.version} instalada. Reiniciar o programa agora?`)) window.deck.restart();
 }
 // Aviso automático: o botão verde fica na barra; a pergunta aparece uma vez por versão
@@ -2084,6 +2120,7 @@ function openChanges() {
     d.append(h, ul);
     body.appendChild(d);
   });
+  refreshUpdateUI();
   $('#changes-modal').classList.remove('hidden');
 }
 $('#btn-version').onclick = openChanges;

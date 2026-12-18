@@ -367,6 +367,17 @@ body.narrow .tb.help-btn .txt { display: none; }
 /* Versão e novidades */
 .ver { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 2px 5px; border-radius: 5px; cursor: pointer; flex: none; }
 .ver:hover { color: #fff; background: var(--accent); }
+.ver.upd { color: #fff; background: #d93025; font-weight: 600; animation: upd-red 2s ease-in-out infinite; }
+.ver.upd:hover { background: #f04438; }
+.ver.ok { color: #fff; background: #1e8e3e; }
+.ver.ok:hover { background: #27a64a; }
+@keyframes upd-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,48,37,.6); } 50% { box-shadow: 0 0 0 4px rgba(217,48,37,0); } }
+.btn.upd-go { background: #1e8e3e; color: #fff; border-color: #1e8e3e; font-weight: 600; }
+.btn.upd-go:hover { background: #27a64a; }
+.upd-box { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px;
+  background: color-mix(in srgb, #d93025 18%, transparent); border: 1px solid #d93025; }
+.upd-box span { flex: 1; }
+#chg-status { font-size: 12px; }
 body.narrow .ver { display: none; }
 #changes-body .rel { margin-bottom: 16px; }
 #changes-body .rel h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }

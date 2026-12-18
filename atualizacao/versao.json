@@ -1,5 +1,5 @@
 {
-  "version": "1.34.1",
+  "version": "1.35.0",
   "file": "StreamDeck-LP-atualizacao.zip",
-  "notes": "Novos desenhos dos ícones Chinela, Chinela alça e Chinela solado."
+  "notes": "Versão no alto do painel em vermelho quando tem atualização e verde quando está em dia. Botão Atualizar agora na janela de novidades."
 }

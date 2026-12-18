@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('deck', {
   onToast: (cb) => ipcRenderer.on('toast', (_e, m) => cb(m)),
   onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, d) => cb(d)),
   onUpdateOffer: (cb) => ipcRenderer.on('update-offer', (_e, d) => cb(d)),
+  onUpdateStatus: (cb) => ipcRenderer.on('update-status', (_e, d) => cb(d)),
   updatePending: () => ipcRenderer.invoke('update:pending'),
   onWindowState: (cb) => ipcRenderer.on('window-state', (_e, s) => cb(s)),
   onConfigChanged: (cb) => ipcRenderer.on('config-changed', (_e, c) => cb(c)),
