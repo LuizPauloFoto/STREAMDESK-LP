@@ -3,7 +3,7 @@ var MEDIA_EMO = { playpause: '⏯', next: '⏭', prev: '⏮', stop: '⏹', volup
 var WIN_EMO = { desktop: '🖥', explorer: '📁', downloads: '⬇', documents: '📄', pictures: '🖼', recycle: '🗑', settings: '⚙', taskmgr: '📊', taskview: '🗔', run: '▶', snip: '✂', clipboard: '📋', emoji: '😀', calc: '🧮', notepad: '🗒', lock: '🔒', tile: '▦', tileonce: '◫', newfolder: '🗂', copy: '⎘', paste: '📥', cut: '✀', undo: '↶', redo: '↷', selectall: '▣', del: '⌫', rename: '✎' };
 var TYPE_EMO = { scene: '⇄', hotkey: '⌨', text: '✍', macro: '⚡', screenshot: '📸', notes: '📝', searchsc: '🔍', multi: '📚', command: '▶' };
 var SC_ICON_RULES = [
-  [/pesquisar atalhos/, 'search'], [/^windows$/, 'app-window'],
+  [/pesquisar atalhos/, 'search'], [/\balca\b|\balcas\b/, 'chinela-alça'], [/solado/, 'chinela-solado'], [/chinela|sandalia/, 'chinela'], [/^windows$/, 'app-window'],
   [/selecao direta/, 'mouse-pointer-2'], [/^selecao|^mover$/, 'mouse-pointer-2'], [/forma \(nos\)|converter em curvas|unir pontos|caminho composto/, 'spline'],
   [/^zoom$|aproximar/, 'zoom-in'], [/afastar/, 'zoom-out'], [/mao livre|lapis/, 'pencil'], [/^mao/, 'hand'],
   [/midia artistica|^pincel$|pincel de bolhas/, 'brush'], [/pincel de recuperacao/, 'bandage'], [/carimbo/, 'stamp'],

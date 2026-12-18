@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.34.1', d: '18/12/2026', items: [
+    'Novos desenhos dos ícones Chinela, Chinela alça e Chinela solado na Biblioteca de ícones, feitos a partir dos seus desenhos. Eles pegam a cor que você escolher.',
+    'Teclas de atalho com "alça", "solado" ou "chinela" no nome ganham esses ícones sozinhas.',
+  ] },
   { v: '1.34.0', d: '18/12/2026', items: [
     'Novo: botão "Logo de site…" no ícone da tecla. Digite o site da marca (ex.: mercadolivre.com.br, itau.com.br, canva.com) e o programa baixa o logo e coloca na tecla. Depois funciona sem internet.',
   ] },

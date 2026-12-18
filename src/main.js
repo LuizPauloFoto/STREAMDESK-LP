@@ -1705,7 +1705,7 @@ function lucideUrl(name) {
   try {
     if (!lucideAll) lucideAll = JSON.parse(fs.readFileSync(path.join(__dirname, 'vendor', 'icons.json'), 'utf8')).lucide;
     const it = lucideAll[name];
-    const url = it ? 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + it[0] + '</svg>').toString('base64') : null;
+    const url = it ? 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="#ffffff" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + it[0] + '</svg>').toString('base64') : null;
     lucideCache.set(name, url);
     return url;
   } catch (e) { return null; }
