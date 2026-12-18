@@ -1055,7 +1055,10 @@ function renderSteps() {
         const wrap = document.createElement('div'); wrap.className = 'step-hk';
         const pick = document.createElement('select'); pick.title = 'Escolher um atalho pronto';
         const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '📋 Lista…'; pick.appendChild(o0);
-        const progs = (window.SHORTCUTS || []).concat(window.SHORTCUTS_GENERIC ? [{ name: window.SHORTCUTS_GENERIC.name, groups: [{ name: '', items: window.SHORTCUTS_GENERIC.items }] }] : []);
+        const KEYS_BASIC = { name: 'Teclas', groups: [{ name: '', items: [['Enter', 'Enter'], ['Esc', 'Escape'], ['Tab', 'Tab'], ['Espaço', 'Space'],
+          ['Apagar (Delete)', 'Delete'], ['Voltar (Backspace)', 'Backspace'], ['Seta para cima', 'Up'], ['Seta para baixo', 'Down'], ['Seta para a esquerda', 'Left'],
+          ['Seta para a direita', 'Right'], ['Home', 'Home'], ['End', 'End'], ['Page Up', 'PageUp'], ['Page Down', 'PageDown']] }] };
+        const progs = [KEYS_BASIC].concat(window.SHORTCUTS || []).concat(window.SHORTCUTS_GENERIC ? [{ name: window.SHORTCUTS_GENERIC.name, groups: [{ name: '', items: window.SHORTCUTS_GENERIC.items }] }] : []);
         progs.forEach(pr => (pr.groups || []).forEach(g => {
           const og = document.createElement('optgroup'); og.label = pr.name + (g.name ? ' • ' + g.name : '');
           (g.items || []).forEach(([nm, acc]) => { const o = document.createElement('option'); o.value = acc + '\u0001' + nm; o.textContent = nm + '  (' + prettyAccel(acc) + ')'; og.appendChild(o); });
@@ -1282,7 +1285,7 @@ function accelFromEvent(e) {
   else if (/^Digit\d$/.test(k)) k = k.slice(5);
   else if (/^F\d{1,2}$/.test(k)) { /* F1..F24 */ }
   else if (/^Numpad\d$/.test(k)) k = 'num' + k.slice(6);
-  else k = ({ Space: 'Space', Enter: 'Enter', Tab: 'Tab', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+  else k = ({ Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Tab: 'Tab', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
     Insert: 'Insert', Delete: 'Delete', Backspace: 'Backspace', Escape: 'Escape', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
     Minus: 'Minus', Equal: 'Plus', NumpadAdd: 'Plus', NumpadSubtract: 'Minus', BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/' })[k];
   if (!k) return null;
@@ -1999,7 +2002,7 @@ $('#s-hotkey').addEventListener('keydown', (e) => {
   else if (/^Digit\d$/.test(k)) k = k.slice(5);
   else if (/^F\d{1,2}$/.test(k)) { /* F1..F24 */ }
   else if (/^Numpad\d$/.test(k)) k = 'num' + k.slice(6);
-  else k = ({ Space: 'Space', Enter: 'Enter', Tab: 'Tab', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+  else k = ({ Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Tab: 'Tab', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
     Insert: 'Insert', Delete: 'Delete', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' })[k];
   if (!k) return;
   pendingHotkey = mods.concat(k).join('+');

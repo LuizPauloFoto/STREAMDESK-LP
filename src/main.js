@@ -1466,7 +1466,18 @@ function applyFocusable(needInput, target) {
     if (!w || w.isDestroyed() || w.isMinimized()) return;
     const focusable = needInput || config.noFocus === false;
     // Só mexe quando muda: trocar o "foco" da janela sem necessidade fazia o Windows jogar o painel para trás
-    if (w.__sdFocusable !== focusable) { w.setFocusable(focusable); w.__sdFocusable = focusable; }
+    if (w.__sdFocusable !== focusable) {
+      const wasVisible = w.isVisible();
+      w.setFocusable(focusable);
+      w.__sdFocusable = focusable;
+      // ao voltar a "não roubar o foco" (fechou a janela de editar), o Windows jogava o painel para trás
+      // das outras janelas e parecia que ele tinha fechado: traz de volta para a frente, sem tirar o foco
+      if (!focusable && wasVisible) setTimeout(() => {
+        if (w.isDestroyed() || w.isMinimized()) return;
+        if (!w.isVisible()) w.showInactive();
+        w.moveTop();
+      }, 30);
+    }
     if (focusable && needInput) w.focus();
   });
 }

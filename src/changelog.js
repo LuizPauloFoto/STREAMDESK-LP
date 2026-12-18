@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.38.1', d: '18/12/2026', items: [
+    'Corrigido: depois de salvar uma tecla (ou fechar qualquer janela de edição), o painel ia para trás das outras janelas e parecia que tinha fechado. Agora ele continua na frente.',
+    'Na macro, o 📋 Lista do atalho tem o grupo "Teclas": Enter, Esc, Tab, Espaço, Delete, setas e outras. O Enter do teclado numérico também passou a ser aceito.',
+  ] },
   { v: '1.38.0', d: '18/12/2026', items: [
     'Sequência de atalhos mais fácil: na tecla do tipo Macro, cada "+ Atalho" tem o botão 📋 Lista para escolher um atalho pronto do CorelDRAW, Photoshop, Word, Excel, navegador e outros, sem precisar apertar as teclas.',
     'Novo: "Tempo entre os passos" na macro. Se o programa não acompanhar a sequência, aumente esse tempo.',

@@ -1,5 +1,5 @@
 {
-  "version": "1.38.0",
+  "version": "1.38.1",
   "file": "StreamDeck-LP-atualizacao.zip",
-  "notes": "Sequência de atalhos mais fácil: escolha atalhos prontos da lista na macro e ajuste o tempo entre os passos."
+  "notes": "Corrigido: o painel não vai mais para trás das janelas depois de salvar uma tecla. Enter e outras teclas na lista da macro."
 }
