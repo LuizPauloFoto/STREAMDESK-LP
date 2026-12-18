@@ -326,7 +326,7 @@ www.whatsapp.com</pre>
 
   { id: 'temas', icon: '🌈', title: 'Temas e aparência', html: `
     <ol>
-      <li>Abra ⚙ → <b>Tema</b>.</li>
+      <li>Abra ⚙ → <b>Aparência e tema</b>.</li>
       <li>Clique num tema pronto (Escuro, Claro, Oceano, Neon roxo...). A mudança aparece na hora.</li>
       <li>Para criar o seu, mude qualquer uma das cores abaixo dos temas: vira o tema <b>Personalizado</b>.</li>
       <li>Clique em <b>Salvar</b>. (Cancelar volta ao tema anterior.)</li>
@@ -420,7 +420,7 @@ www.whatsapp.com</pre>
     <ul>
       <li>⚙ → <b>Exportar configuração…</b>: salva todas as teclas, cenas e temas num arquivo .json.</li>
       <li>No outro computador (ou depois de formatar): ⚙ → <b>Importar configuração…</b> e escolha o arquivo.</li>
-      <li><b>Iniciar junto com o Windows</b>: ⚙ → Janela.</li>
+      <li><b>Iniciar junto com o Windows</b>: ⚙ → Programa.</li>
     </ul>
     <h4>Cópias automáticas</h4>
     <p>O programa guarda sozinho uma cópia da configuração ao abrir, a cada hora, antes de atualizar, e sempre que muitas teclas somem de uma vez. Ficam as 30 mais novas.</p>

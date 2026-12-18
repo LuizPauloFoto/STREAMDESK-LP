@@ -1617,8 +1617,21 @@ function openSettings() {
   window.deck.lastApp().then(a => { $('#s-lastapp').textContent = a ? 'Último programa em uso: ' + a : 'Nenhum programa detectado ainda (só funciona no Windows).'; });
   updateSettingsLabels();
   window.deck.info().then(i => { $('#s-info').textContent = 'Versão ' + i.version + ' • Configuração salva em: ' + i.configPath; });
+  let lastCat = 'teclas';
+  try { lastCat = localStorage.getItem('sdlp-settings-cat') || 'teclas'; } catch (e) {}
+  showSettingsCat(lastCat);
   $('#settings-modal').classList.remove('hidden');
 }
+
+// Categorias das configurações
+function showSettingsCat(cat) {
+  if (!document.querySelector(`#s-pages section[data-cat="${cat}"]`)) cat = 'teclas';
+  document.querySelectorAll('#s-nav button').forEach(b => b.classList.toggle('sel', b.dataset.cat === cat));
+  document.querySelectorAll('#s-pages section').forEach(sec => sec.classList.toggle('hidden', sec.dataset.cat !== cat));
+  $('#s-pages').scrollTop = 0;
+  try { localStorage.setItem('sdlp-settings-cat', cat); } catch (e) {}
+}
+document.querySelectorAll('#s-nav button').forEach(b => b.addEventListener('click', () => showSettingsCat(b.dataset.cat)));
 
 function readSceneRows() {
   return Array.from($('#s-scene-names').querySelectorAll('.scene-row')).map(r => ({

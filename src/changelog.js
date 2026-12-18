@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.30.1', d: '18/12/2026', items: [
+    'Configurações organizadas por categoria: Teclas, Cenas, Organizar janelas, Aparência e tema, Programa, Celular, Backup e Atualização. Clique na categoria à esquerda para ver só as opções dela.',
+    'A janela de configurações abre na última categoria que você usou.',
+  ] },
   { v: '1.30.0', d: '18/12/2026', items: [
     'Novo: atualização direto pela internet. O programa procura versão nova no GitHub ao abrir (e a cada 6 horas) e, se tiver, pergunta se pode baixar e instalar. Um clique em Sim e pronto.',
     'Também dá para procurar na hora em ⚙ → Atualização → Procurar atualização agora.',

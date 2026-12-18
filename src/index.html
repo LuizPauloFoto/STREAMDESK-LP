@@ -268,14 +268,25 @@
 
   <!-- Configurações -->
   <div id="settings-modal" class="modal hidden">
-    <div class="dialog wide">
+    <div class="dialog wide settings-dialog">
       <div class="dlg-head">
         <h2>Configurações</h2>
         <button class="x" data-close>✕</button>
       </div>
-      <div class="dlg-body settings">
-        <section>
-          <h3>Teclas e cenas <a href="#" class="help-link" data-help="grade">❓ Ajuda</a></h3>
+      <div class="dlg-body settings-wrap">
+        <nav id="s-nav">
+          <button data-cat="teclas" class="sel"><span class="hi">🔲</span>Teclas</button>
+          <button data-cat="cenas"><span class="hi">🗂</span>Cenas</button>
+          <button data-cat="janelas"><span class="hi">🪟</span>Organizar janelas</button>
+          <button data-cat="aparencia"><span class="hi">🎨</span>Aparência e tema</button>
+          <button data-cat="programa"><span class="hi">🖥</span>Programa</button>
+          <button data-cat="celular"><span class="hi">📱</span>Celular</button>
+          <button data-cat="backup"><span class="hi">💾</span>Backup</button>
+          <button data-cat="atualizacao"><span class="hi">⬆</span>Atualização</button>
+        </nav>
+        <div class="settings" id="s-pages">
+        <section data-cat="teclas">
+          <h3>Teclas <a href="#" class="help-link" data-help="grade">❓ Ajuda</a></h3>
           <label class="check"><input id="s-fit" type="checkbox"> Ajustar as teclas à tela: ficam do maior tamanho que couber, de acordo com a quantidade (no modo edição aparecem os espaços vazios)</label>
           <label>Grade
             <select id="s-mode">
@@ -287,23 +298,19 @@
           <div class="three">
             <label class="fixed-only">Linhas <input id="s-rows" type="number" min="1" max="12"></label>
             <label class="fixed-only">Colunas <input id="s-cols" type="number" min="1" max="16"></label>
-            <label>Cenas <input id="s-scenes" type="number" min="1" max="50"></label>
           </div>
           <p class="hint" id="s-total"></p>
           <p class="hint">As teclas ficam em ordem. Se a grade diminuir, as que ficarem de fora não são apagadas: voltam quando a janela crescer.</p>
+        </section>
+        <section data-cat="cenas" class="hidden">
+          <h3>Cenas <a href="#" class="help-link" data-help="cenas">❓ Ajuda</a></h3>
+          <label>Quantidade de cenas <input id="s-scenes" type="number" min="1" max="50" style="width:90px"></label>
           <h4>Cenas: nome e programa vinculado</h4>
           <div id="s-scene-names" class="scene-names"></div>
           <label class="check"><input id="s-auto" type="checkbox"> Trocar de cena sozinho conforme o programa em uso</label>
           <label class="check"><input id="s-onlyopen" type="checkbox"> Mostrar só as cenas dos programas que estão abertos (as outras ficam guardadas e voltam quando o programa abrir)</label>
           <label class="check"><input id="s-progbottom" type="checkbox"> Mostrar as abas das cenas de programas numa barra embaixo</label>
           <label class="check"><input id="s-autoprog" type="checkbox"> Criar sozinho uma cena para cada programa aberto (já com os atalhos dele)</label>
-          <h4>Organizar janelas</h4>
-          <label class="check"><input id="s-tile" type="checkbox"> Organizar as janelas dos programas lado a lado, automático (arraste uma janela para trocar de lugar)</label>
-          <p class="hint">Desligado = ajuste manual: você move e redimensiona as janelas como quiser. A tecla "Organizar agora" arruma uma vez e deixa livre.</p>
-          <h4>Cenas em janelas separadas</h4>
-          <label class="check"><input id="s-multiwin" type="checkbox"> Permitir mostrar cenas em janelas separadas (cada uma com tamanho, posição e 📌 próprios)</label>
-          <p class="hint">Marque as cenas que devem ficar abertas numa janela própria. Também dá para usar o ⧉ na aba da cena.</p>
-          <div id="s-winlist" class="win-list"></div>
           <label>Programas sem cena automática (separe por vírgula; use o nome do .exe)
             <textarea id="s-ignored" rows="2" placeholder="WindowsTerminal, cmd, Taskmgr"></textarea>
           </label>
@@ -315,16 +322,35 @@
           <p class="hint" id="s-lastapp"></p>
           <p class="hint">Dica: abra o programa (ex.: CorelDRAW), clique nele, volte aqui e use "+ ativo" na cena que quer vincular.</p>
         </section>
-
-        <section>
-          <h3>Janela <a href="#" class="help-link" data-help="inicio">❓ Ajuda</a></h3>
+        <section data-cat="janelas" class="hidden">
+          <h3>Organizar janelas <a href="#" class="help-link" data-help="organizar">❓ Ajuda</a></h3>
+          <label class="check"><input id="s-tile" type="checkbox"> Organizar as janelas dos programas lado a lado, automático (arraste uma janela para trocar de lugar)</label>
+          <p class="hint">Desligado = ajuste manual: você move e redimensiona as janelas como quiser. A tecla "Organizar agora" arruma uma vez e deixa livre.</p>
+          <h4>Cenas em janelas separadas</h4>
+          <label class="check"><input id="s-multiwin" type="checkbox"> Permitir mostrar cenas em janelas separadas (cada uma com tamanho, posição e 📌 próprios)</label>
+          <p class="hint">Marque as cenas que devem ficar abertas numa janela própria. Também dá para usar o ⧉ na aba da cena.</p>
+          <div id="s-winlist" class="win-list"></div>
+        </section>
+        <section data-cat="aparencia" class="hidden">
+          <h3>Aparência e tema <a href="#" class="help-link" data-help="aparencia">❓ Ajuda</a></h3>
+          <h4>Tema</h4>
+          <div id="s-themes" class="themes"></div>
+          <div id="s-custom" class="custom-colors"></div>
+          <p class="hint">Mexer em qualquer cor cria o tema "Personalizado".</p>
+          <h4>Teclas e janela</h4>
+          <label class="check"><input id="s-labels" type="checkbox"> Mostrar nome nas teclas</label>
+          <label>Tamanho do texto <input id="s-labelsize" type="range" min="8" max="24"> <span id="s-labelsize-v"></span></label>
+          <label>Espaço entre teclas <input id="s-gap" type="range" min="0" max="30"> <span id="s-gap-v"></span></label>
+          <label>Transparência <input id="s-opacity" type="range" min="30" max="100" step="5"> <span id="s-opacity-v"></span></label>
+        </section>
+        <section data-cat="programa" class="hidden">
+          <h3>Programa <a href="#" class="help-link" data-help="inicio">❓ Ajuda</a></h3>
           <label class="check"><input id="s-top" type="checkbox"> Sempre no topo</label>
           <label class="check"><input id="s-tray" type="checkbox"> Botão ✕ esconde na bandeja (continua rodando)</label>
           <label class="check"><input id="s-login" type="checkbox"> Iniciar junto com o Windows</label>
           <label class="check"><input id="s-nofocus" type="checkbox"> Não roubar o foco ao clicar nas teclas (necessário para os atalhos de teclado)</label>
           <label class="check"><input id="s-maxopen" type="checkbox"> Abrir programas, pastas e sites maximizados</label>
           <label class="check"><input id="s-gpu" type="checkbox"> Usar a placa de vídeo (mais memória; só ligue se a tela ficar lenta; vale ao reabrir)</label>
-          <label>Transparência <input id="s-opacity" type="range" min="30" max="100" step="5"> <span id="s-opacity-v"></span></label>
           <label>Atalho para mostrar/esconder
             <div class="inline">
               <input id="s-hotkey" type="text" readonly placeholder="Clique e aperte as teclas">
@@ -332,22 +358,7 @@
             </div>
           </label>
         </section>
-
-        <section>
-          <h3>Tema <a href="#" class="help-link" data-help="temas">❓ Ajuda</a></h3>
-          <div id="s-themes" class="themes"></div>
-          <div id="s-custom" class="custom-colors"></div>
-          <p class="hint">Mexer em qualquer cor cria o tema "Personalizado".</p>
-        </section>
-
-        <section>
-          <h3>Aparência <a href="#" class="help-link" data-help="aparencia">❓ Ajuda</a></h3>
-          <label class="check"><input id="s-labels" type="checkbox"> Mostrar nome nas teclas</label>
-          <label>Tamanho do texto <input id="s-labelsize" type="range" min="8" max="24"> <span id="s-labelsize-v"></span></label>
-          <label>Espaço entre teclas <input id="s-gap" type="range" min="0" max="30"> <span id="s-gap-v"></span></label>
-        </section>
-
-        <section>
+        <section data-cat="celular" class="hidden">
           <h3>Celular <a href="#" class="help-link" data-help="celular">❓ Ajuda</a></h3>
           <label class="check"><input id="s-remote" type="checkbox"> Usar o celular como painel (Wi-Fi ou cabo USB)</label>
           <div id="s-remote-box" class="remote-box">
@@ -394,22 +405,7 @@
             </div>
           </div>
         </section>
-
-        <section>
-          <h3>Atualização <a href="#" class="help-link" data-help="atualizar">❓ Ajuda</a></h3>
-          <p class="hint" id="s-version" style="cursor:pointer" title="Clique para ver as novidades"></p>
-          <div class="inline wrap">
-            <button id="s-upd-file" class="btn">Instalar atualização de um arquivo .zip…</button>
-            <button id="s-upd-check" class="btn">Procurar atualização agora</button>
-          </div>
-          <p class="hint" style="margin-top:8px">As atualizações vêm do GitHub (github.com/LuizPauloFoto/STREAMDESK-LP). Basta clicar em Procurar e depois em Sim.</p>
-          <label style="margin-top:10px">Endereço próprio de atualização (deixe vazio para usar o GitHub)
-            <input id="s-upd-url" type="text" placeholder="Vazio = GitHub">
-          </label>
-          <label class="check"><input id="s-upd-auto" type="checkbox"> Procurar sozinho ao abrir o programa (e a cada 6 horas)</label>
-        </section>
-
-        <section>
+        <section data-cat="backup" class="hidden">
           <h3>Backup <a href="#" class="help-link" data-help="backup">❓ Ajuda</a></h3>
           <div class="inline wrap">
             <button id="s-export" class="btn">Exportar configuração…</button>
@@ -435,6 +431,20 @@
           <p class="hint" id="s-bkdir-info">A cada mudança, o programa salva a configuração nessa pasta (StreamDeck-LP-config.json) e guarda uma cópia por dia, das últimas 30.</p>
           <p class="hint" id="s-info"></p>
         </section>
+        <section data-cat="atualizacao" class="hidden">
+          <h3>Atualização <a href="#" class="help-link" data-help="atualizar">❓ Ajuda</a></h3>
+          <p class="hint" id="s-version" style="cursor:pointer" title="Clique para ver as novidades"></p>
+          <div class="inline wrap">
+            <button id="s-upd-file" class="btn">Instalar atualização de um arquivo .zip…</button>
+            <button id="s-upd-check" class="btn">Procurar atualização agora</button>
+          </div>
+          <p class="hint" style="margin-top:8px">As atualizações vêm do GitHub (github.com/LuizPauloFoto/STREAMDESK-LP). Basta clicar em Procurar e depois em Sim.</p>
+          <label style="margin-top:10px">Endereço próprio de atualização (deixe vazio para usar o GitHub)
+            <input id="s-upd-url" type="text" placeholder="Vazio = GitHub">
+          </label>
+          <label class="check"><input id="s-upd-auto" type="checkbox"> Procurar sozinho ao abrir o programa (e a cada 6 horas)</label>
+        </section>
+        </div>
       </div>
       <div class="dlg-foot">
         <button id="s-quit" class="btn danger">Sair do programa</button>
