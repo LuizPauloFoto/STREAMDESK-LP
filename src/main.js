@@ -23,6 +23,10 @@ function logError(where, err) {
   } catch (e) {}
 }
 process.on('uncaughtException', (e) => logError('main', e));
+// Registra no erros.log quando uma parte do programa cai ou a janela some, para achar a causa
+app.on('child-process-gone', (_e, d) => logError('child-process-gone', JSON.stringify(d)));
+app.on('render-process-gone', (_e, _wc, d) => logError('render-process-gone-app', JSON.stringify(d)));
+app.on('quit', (_e, code) => logError('quit', 'saiu com código ' + code));
 process.on('unhandledRejection', (e) => logError('main-promise', e));
 
 function defaultConfig() {
@@ -320,7 +324,7 @@ function openSceneWindow(id) {
   const w = new BrowserWindow(opts);
   if (e.top) w.setAlwaysOnTop(true, 'floating');
   w.setOpacity(Math.max(0.3, Math.min(1, config.opacity || 1)));
-  if (isWin && config.noFocus !== false) w.setFocusable(false);
+  if (isWin && config.noFocus !== false) { w.setFocusable(false); w.__sdFocusable = false; }
   w.loadFile(path.join(__dirname, 'index.html'), { query: { scene: id } });
   w.once('ready-to-show', () => bringToFront(w, e.top));
   const remember = () => { if (w.isDestroyed() || w.isMinimized() || w.isMaximized()) return; sceneWinEntry(id).bounds = w.getBounds(); saveConfig(); };
@@ -367,12 +371,12 @@ function restoreSceneWindows() {
 // desenhava um retângulo branco em cima do Menu Iniciar. Antes de minimizar, ela volta a ser normal.
 function fixMinimize(w) {
   if (!isWin || !w) return;
-  w.on('minimize', () => { try { w.setFocusable(true); w.setSkipTaskbar(false); } catch (e) {} });
+  w.on('minimize', () => { try { w.setFocusable(true); w.__sdFocusable = true; w.setSkipTaskbar(false); } catch (e) {} });
   w.on('restore', () => setTimeout(() => { if (!w.isDestroyed()) applyFocusable(false, w); }, 50));
 }
 function minimizeWin(w) {
   if (!w || w.isDestroyed()) return;
-  if (isWin) { try { w.setFocusable(true); } catch (e) {} }
+  if (isWin) { try { w.setFocusable(true); w.__sdFocusable = true; } catch (e) {} }
   w.minimize();
 }
 
@@ -1458,7 +1462,8 @@ function applyFocusable(needInput, target) {
   list.forEach(w => {
     if (!w || w.isDestroyed() || w.isMinimized()) return;
     const focusable = needInput || config.noFocus === false;
-    w.setFocusable(focusable);
+    // Só mexe quando muda: trocar o "foco" da janela sem necessidade fazia o Windows jogar o painel para trás
+    if (w.__sdFocusable !== focusable) { w.setFocusable(focusable); w.__sdFocusable = focusable; }
     if (focusable && needInput) w.focus();
   });
 }

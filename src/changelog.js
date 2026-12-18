@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.35.1', d: '18/12/2026', items: [
+    'Corrigido: ao ligar "Ver várias cenas" (▥) ou salvar uma mudança, o painel podia sumir para trás das outras janelas, como se tivesse fechado.',
+    'Se uma parte do programa cair, isso fica anotado no arquivo erros.log, para achar a causa mais rápido.',
+  ] },
   { v: '1.35.0', d: '18/12/2026', items: [
     'O número da versão no alto do painel fica vermelho quando tem atualização e verde quando você está na versão mais nova.',
     'Botão "Atualizar agora" na janela de novidades (clique no número da versão) e em ⚙ → Atualização. Sem atualização, a janela de novidades tem o botão "Procurar atualização".',
