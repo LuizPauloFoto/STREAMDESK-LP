@@ -13,7 +13,7 @@ let ctxTarget = null; // id da tecla do menu de contexto
 const SWATCHES = ['#23262e', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
   '#1e88e5', '#3949ab', '#8e24aa', '#d81b60', '#6d4c41', '#546e7a', '#000000', '#ffffff'];
 
-const MEDIA_NAME = { playpause: 'Play/Pause', next: 'Próxima', prev: 'Anterior', stop: 'Parar', volup: 'Volume +', voldown: 'Volume −', mute: 'Mudo' };
+const MEDIA_NAME = { playpause: 'Tocar / Pausar', next: 'Próxima', prev: 'Anterior', stop: 'Parar', volup: 'Volume +', voldown: 'Volume −', mute: 'Mudo' };
 const TYPE_HINT = {
   program: { label: 'Programa', ph: 'C:\\Program Files\\Corel\\...\\CorelDRW.exe', browse: 'program' },
   folder: { label: 'Pasta', ph: 'D:\\Clientes', browse: 'folder' },
@@ -2521,7 +2521,8 @@ const WIN_KEYS = [
   ['Nova pasta', 'winaction', 'newfolder', '#f9a825'], ['Copiar', 'winaction', 'copy', '#1565c0'], ['Colar', 'winaction', 'paste', '#2e7d32'],
   ['Recortar', 'winaction', 'cut', '#6a1b9a'], ['Desfazer', 'winaction', 'undo', '#5d4037'], ['Refazer', 'winaction', 'redo', '#5d4037'],
   ['Selecionar tudo', 'winaction', 'selectall', '#0277bd'], ['Excluir', 'winaction', 'del', '#c62828'], ['Renomear', 'winaction', 'rename', '#ef6c00'],
-  ['Volume −', 'media', 'voldown', '#37474f', '🔉'], ['Mudo', 'media', 'mute', '#37474f', '🔇'], ['Volume +', 'media', 'volup', '#37474f', '🔊']
+  ['Volume −', 'media', 'voldown', '#37474f', '🔉'], ['Mudo', 'media', 'mute', '#37474f', '🔇'], ['Volume +', 'media', 'volup', '#37474f', '🔊'],
+  ['Anterior', 'media', 'prev', '#ad1457', '⏮'], ['Tocar / Pausar', 'media', 'playpause', '#ad1457', '⏯'], ['Próxima', 'media', 'next', '#ad1457', '⏭']
 ];
 function winKey(label, type, target, color, emo) {
   const k = { type, label, iconMode: 'emoji', emoji: emo || WIN_EMO[target], color, winScene: true };
@@ -2834,6 +2835,23 @@ window.deck.getConfig().then(async c => {
         if (Object.values(ks).some(k => k && k.winAction === w[2])) return;
         let i = 0; while (ks[String(i)]) i++;
         ks[String(i)] = winKey(...w);
+      });
+    });
+    add(cfg.scenes); (cfg.profiles || []).forEach(p => add(p.scenes));
+    save();
+  }
+  if (!cfg.mediaKeysV1) { // v1.37: controle de música na cena Windows
+    cfg.mediaKeysV1 = true;
+    const add = (scenes) => (scenes || []).forEach(sc => {
+      if (!sc.windows) return;
+      const ks = sc.keys || (sc.keys = {});
+      WIN_KEYS.filter(w => ['prev', 'playpause', 'next'].includes(w[2])).forEach(w => {
+        if (Object.values(ks).some(k => k && k.type === 'media' && k.media === w[2])) return;
+        // entra logo depois das teclas de volume (as outras se afastam)
+        const vol = Object.keys(ks).filter(id => ks[id] && ks[id].type === 'media').map(Number);
+        let i = 0; while (ks[String(i)]) i++;
+        ks[String(i)] = winKey(...w);
+        if (vol.length) { const at = Math.max(...vol) + 1; if (at < i) moveKeyTo(ks, String(i), String(at)); }
       });
     });
     add(cfg.scenes); (cfg.profiles || []).forEach(p => add(p.scenes));

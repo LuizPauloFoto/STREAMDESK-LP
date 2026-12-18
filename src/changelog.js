@@ -1,6 +1,10 @@
 /* StreamDeck LP - histórico de versões */
 'use strict';
 window.CHANGELOG = [
+  { v: '1.37.0', d: '18/12/2026', items: [
+    'Controle de música na cena Windows: ⏮ Anterior, ⏯ Tocar / Pausar e ⏭ Próxima, logo depois das teclas de volume. Funcionam com Spotify, YouTube no navegador, Windows Media Player e outros. Também aparecem no celular.',
+    'Para pôr em outra cena: crie uma tecla do tipo Mídia e escolha a ação.',
+  ] },
   { v: '1.36.0', d: '18/12/2026', items: [
     'Apagar uma tecla não deixa mais buraco: as teclas seguintes andam uma casa para trás.',
     'No modo edição (✎), arrastar uma tecla para cima de outra coloca ela naquele lugar e as outras se afastam para abrir espaço (antes elas trocavam de lugar). Uma faixa colorida mostra onde ela vai entrar.',
